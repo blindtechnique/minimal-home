@@ -106,7 +106,23 @@ final class StudioServer implements Closeable {
             if(!host.equals(headers.get("host"))||!active()){error(s,403);return;}
             boolean root=first[1].equals("/");
             if(!root&&!Arrays.asList("/login","/state","/apply","/preview","/diagnostics").contains(first[1])){
-                error(s,404);return;
+                error(s,404);
+                // Closing with unread POST data can reset the response on Windows.
+                client.shutdownOutput();
+                String size=headers.get("content-length");
+                if(size!=null&&size.matches("[0-9]{1,4}")&&!headers.containsKey("transfer-encoding")
+                        &&!headers.containsKey("expect")&&Integer.parseInt(size)<=4096){
+                    int left=Integer.parseInt(size);
+                    byte[] discard=new byte[left];
+                    long until=System.nanoTime()+100_000_000L;
+                    client.setSoTimeout(100);
+                    while(left>0&&System.nanoTime()<until){
+                        int read=in.read(discard,0,left);
+                        if(read<0)break;
+                        left-=read;
+                    }
+                }
+                return;
             }
             String allowed=root?"GET":"POST";
             if(!first[0].equals(allowed)){

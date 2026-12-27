@@ -38,7 +38,10 @@ public class ServerTest {
             assert token.length()==32;
             for(int i=1;i<=10;i++)assert send("/login","bad",url).statusCode()==(i<5?401:429);
             assert send("/apply",token,url).statusCode()==200;
-            assert send("/unknown",token,url).statusCode()==404;
+            for(int i=0;i<20;i++){
+                HttpResponse<String> missing=send("/unknown",token,url);
+                assert missing.statusCode()==404 && missing.body().equals("{}");
+            }
             try(Socket slow=new Socket("127.0.0.1",Integer.parseInt(server.host.split(":")[1]))){
                 slow.setSoTimeout(9000);
                 assert slow.getInputStream().read()==-1;
