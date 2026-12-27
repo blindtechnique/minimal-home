@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minimal Home · Управление</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#192e2a;background:#f3f5f2;font:15px/1.45 "Segoe UI",Arial,sans-serif;--green:#146653;--line:#e1e7e2}
+button,input,select{font:inherit;color:inherit}button,select,input[type=color],input[type=range]{cursor:pointer}button{background:white;border:1px solid #dce4df;padding:10px 16px;border-radius:11px;font-weight:600;transition:background .16s}button:hover{background:#e6f4ee}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #35ac94;outline-offset:2px}.primary{background:var(--green);color:white;border-color:transparent}.primary:hover{background:#0b5044}small,.hint{color:#61746e;font-size:13px}header,.line,.actions,.brand,nav,.row,.tabs,.item{display:flex;align-items:center;gap:12px}header,.line,.row{justify-content:space-between}header{padding:18px 4%;background:white;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.brand{font-size:21px;font-weight:650;letter-spacing:-.7px}.mark{background:#124e42;color:white;display:grid;place-items:center;width:39px;height:39px;border-radius:13px}.mark svg{width:26px}.chip{background:#e9f4ed;color:#246854;border-radius:30px;font-size:13px;padding:7px 13px}.chip:before{content:'●';color:#399979;margin-right:8px}.demo{background:#fff1d8;color:#8b5813}.demo:before{color:#e2a042}
+main{width:92%;max-width:1530px;margin:26px auto 80px}h1{font-size:32px;letter-spacing:-1px;margin:0 0 4px}h2{font-size:21px;letter-spacing:-.5px;margin:0 0 16px}h3{font-size:15px;margin:18px 0 8px}p{margin:8px 0 16px}nav{gap:26px;border-bottom:1px solid #d6dfd9;overflow:auto;margin:16px 0 24px}nav button{white-space:nowrap;padding:14px 0;border:0;border-bottom:3px solid transparent;background:none;color:#62726c;border-radius:0}nav .current{color:var(--green);border-color:var(--green)}nav button:hover{background:none;color:var(--green)}.layout{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;align-items:start}.left{min-width:0;position:sticky;top:104px}.card{background:white;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 3px 12px #15392804;min-width:0}.row{padding:14px 0;border-top:1px solid #edf0ed;min-height:54px}.row:first-child{border:0}.row>span{min-width:105px}select,input:not([type=checkbox],[type=range],[type=color],[type=file]){min-width:0;max-width:100%;padding:9px 10px;background:#f6f8f6;border:1px solid #dce4df;border-radius:9px}input[type=range]{accent-color:var(--green);width:100%;min-width:60px}input[type=color]{border:0;padding:0;width:36px;height:30px;background:none}input[type=checkbox]{appearance:none;flex:none;margin:0;background:#cbd4ce;width:42px;height:24px;padding:3px;border-radius:22px;cursor:pointer}input[type=checkbox]:checked{background:var(--green)}input[type=checkbox]:before{display:block;content:'';background:white;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 2px #0001}input:checked:before{margin-left:auto}output{min-width:43px;text-align:right;font-variant-numeric:tabular-nums}.tabs{gap:6px;padding:5px;border-radius:12px;background:#f0f3f1;margin:8px 0 17px}.tabs button{flex:1;background:none;border:0;color:#5a726b;padding:9px 4px;font-size:14px}.tabs .current{background:white;color:var(--green);box-shadow:0 2px 6px #00291812}.left .card{padding:12px}.left .line{padding:11px 6px 1px}.tv{position:relative;overflow:hidden;border-radius:13px;color:white;aspect-ratio:16/9;container-type:inline-size;background:linear-gradient(130deg,#b77d44,#234540 48%,#112327)}.pic,.shade{position:absolute;inset:0;background-size:cover;background-position:center}.shade{background:linear-gradient(90deg,#010b09,transparent 65%),linear-gradient(0deg,#000,transparent 54%)}.time{position:absolute;top:10%;left:5.8%;font-size:1.8cqw;text-shadow:0 1px 8px #0006}.time strong{font-weight:300;display:block;line-height:1.08;letter-spacing:-.04em}.temp{margin:1cqw 0}.hour{font:1.5cqw/1.65 monospace;white-space:pre}.cap{position:absolute;left:5.8%;bottom:24%;font-size:3.75cqw;font-weight:600;max-width:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.credit{position:absolute;top:7%;right:5%;font-size:1.1cqw;text-shadow:0 1px 4px black}.dock{position:absolute;bottom:7%;left:4.15%;max-width:92%;display:flex;gap:1.65cqw;align-items:center;padding:1.5cqw 1.65cqw;overflow:hidden;border-radius:2.6cqw}.glass{background:linear-gradient(161deg,#ffffff42,#ffffff0c 46%,#ffffff22),rgba(17,35,38,var(--opacity));backdrop-filter:blur(16px) saturate(135%);box-shadow:inset 0 1px 0 #ffffffa6,inset 0 -1px 1px #ffffff42,0 6px 20px #0003}.tile{background:#253635;border:none;position:relative;overflow:hidden;flex:none;aspect-ratio:16/9;border-radius:1.2cqw;display:grid;place-items:center;font-size:1.47cqw;font-weight:bold;padding:0;color:white;line-height:1.1}.tile:hover{background:#2c4740}.tile img{width:100%;height:100%;object-fit:cover}.tile.focus{outline:.29cqw solid var(--accent);outline-offset:.26cqw;transform:scale(1.06)}.utility{width:4.8cqw;height:4.8cqw;flex:none;display:grid;place-items:center;background:#fff3;border-radius:50%;font-size:2.6cqw}.item{padding:10px 0;border-top:1px solid var(--line);gap:6px}.item>span,.item>input{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.item>button{padding:6px 9px}.thumb{width:48px;height:30px;object-fit:cover;border-radius:6px;background:#203d39}.drop{background:#e9f7ee}.notice{background:#e6f3eb;padding:14px;border-radius:12px;font-size:14px;margin:12px 0}.error{background:#ffeadf;color:#823e25}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.actions button{white-space:nowrap}#notify{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#143c33;color:white;padding:13px 22px;z-index:9;border-radius:13px;max-width:90vw}#notify.error{background:#942e1d}#login{width:420px;max-width:92%;margin:12vh auto}#login input{width:100%;letter-spacing:5px;margin-bottom:16px}#login button{width:100%}.meta{display:flex;gap:12px;margin:15px 5px;flex-wrap:wrap}.meta span{font-size:13px;color:#51665e}.meta span+span:before{content:'·';margin-right:12px}.swatch{height:27px;width:27px;border:2px solid #0001;border-radius:50%;padding:0}.swatch.active{outline:2px solid #34564c;outline-offset:2px}[hidden]{display:none!important}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}.left{position:static}main{max-width:780px}.chip{font-size:12px}.actions{gap:6px}}@media(max-width:680px){header{flex-wrap:wrap;gap:8px;padding:10px 4%}.brand{font-size:18px}.mark{height:30px;width:30px}.actions{width:100%;justify-content:space-between}.actions button{padding:7px 12px;font-size:13px}h1{font-size:26px}main{margin-top:16px}.card{padding:15px}nav{gap:3px 14px;flex-wrap:wrap;margin:7px 0 15px}nav button{font-size:13px;padding:8px 0}.layout{gap:6px}.left .card{padding:6px}.left .line{font-size:12px}.meta{gap:6px;margin:8px 0}.item{flex-wrap:wrap}.item input{flex-basis:100px}.row{gap:7px;font-size:14px}.tabs button{font-size:12px}.row select{max-width:57%}.credit{font-size:1.4cqw}.chip{padding:5px 8px}.left .line small{font-size:11px}}
+.remote,.album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.remote{background:#152322;border-radius:20px;padding:14px}.remote button{color:#fff;background:#2c393a;border-color:#485354;font-size:14px;padding:13px 3px;border-radius:17px}.remote small{display:block;color:#cadbd6;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.remote .sel{background:#21604f;border-color:#98efd6;box-shadow:0 0 0 1px #98efd6}.album{grid-template-columns:repeat(2,minmax(0,1fr))}.photoBtn{display:block;overflow:hidden;padding:0;width:100%}.photoBtn img,.photo select{width:100%;display:block}.photo .buttons{gap:4px;margin:6px 0}.photo .buttons button{padding:5px 8px;font-size:12px}.row select{max-width:56%}summary{cursor:pointer}nav{flex-wrap:wrap;row-gap:2px}.row select{min-width:0}
+</style>
+<body><header><div class="brand"><div class="mark"><svg viewBox="0 0 32 32" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15 16 4l13 11M7 16v11h18V16M11 22l5-5 5 5"/></svg></div>Minimal Home</div><span id="status" class="chip">Подключение</span><div class="actions" hidden><small id="dirty"></small><button id="undo">Отменить</button><button class="primary" id="apply">Применить на ТВ</button></div></header>
+<form id="login" class="card" hidden><h2>Подключение к телевизору</h2><p>Введите 6 цифр с экрана Minimal Home. Используйте доверенную домашнюю сеть.</p><input type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="7" autocomplete="off" required aria-label="Код с экрана телевизора"><button class="primary">Подключиться</button></form>
+<main hidden><h1>Домашний экран</h1><div id="subtitle" class="hint"></div><nav></nav><div class="layout"><div class="left"><div class="card"><div class="tv" tabindex="0" aria-label="Предпросмотр. Стрелки вправо и влево выбирают приложение"></div><div class="line"><b id="mode"></b><small>Предпросмотр · ← → выбор плитки</small></div></div><div class="meta"><span>Погода в фоне включена</span><span>Обои только на главном экране</span></div></div><section class="card" id="edit"></section></div></main>
+<div id="notify" role="status" hidden></div>
+<script>
+const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),local=location.protocol==='file:',clone=o=>JSON.parse(JSON.stringify(o));
+const ids=['ar.tvplayer.tv','com.google.android.youtube.tv','watch.kino','ru.astroapps.hdrezka','com.lazycatsoftware.lmd','tv.tvip.tvapp.tvipmedia','com.alphainventor.filemanager'];
+const more={floatOn:false,floatSeconds:false,floatColor:'#ffffff',floatCorner:'tr',floatSize:32,floatAlpha:72,floatBg:0,floatShadow:87,floatX:48,floatY:32,floatRadius:8,floatStep:1,hidden:[],blockAll:false,boot:'',wake:'',recent:true,showClock:true,animateFocus:true,adaptive:false,horizontal:false,useAlbum:false,album:[],onlyStars:false,keys:{}};
+const defaults={...more,theme:'panorama',size:102,glass:45,accent:'#a1f4d0',clock:86,caption:true,forecast:true,motion:false,credits:true,period:90,weather:30,city:'Москва',lat:55.7558,lon:37.6173,photo:'',labels:{},icons:{},dock:ids.slice(0,6),source:'auto',dim:80};
+const themes={panorama:'Панорама',glass:'Жидкое стекло',compact:'Компактный'},tabs=['Оформление','Приложения','Обои','Погода','Пульт','Диагностика','Копии','Запуск','Часы'];
+let data,c,base,pin='',tab=0,focus=0,timer,drag,busy=false;
+function toast(msg,err=false){let el=$('#notify');el.hidden=false;el.className=err?'error':'';el.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,5200)}
+async function api(url,body={}){
+ const r=await fetch(url,{method:'POST',headers:{'X-Studio':pin,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+ if(!r.ok)throw Error(({401:'Проверьте код. После 8 ошибок сеанс закроется.',403:'Сеанс завершён. Откройте панель заново.',409:'Настройки изменились на ТВ. Экспортируйте черновик и перечитайте данные.',413:'Слишком большой объём изображений.'})[r.status]||'Телевизор отклонил настройки. Проверьте поля и изображения.');
+ return r.json()
+}
+const buttons=[['4143','Иви'],['4100','Okko'],['4185','PREMIER'],['4164','Wink'],['4020','TCL Channel'],['4186','ВК Видео']];
+let keyIndex=0,albumFocus=0;
+function appsSelect(v,ev,type,slot=0){
+ let choices=type==='start'?[['','Домашний экран'],['last','Последнее из Minimal Home']]:[['',slot?'Как короткое':'Штатное действие'],['block','Отключить'],['home','Домашний экран']];
+ choices.push(...Object.keys(data.apps).map(id=>[id,label(id)]));
+ return '<select aria-label="'+(type==='start'?'Приложение при запуске':'Действие кнопки')+'" onchange="'+ev+'">'+choices.map(([id,n])=>'<option value="'+esc(id)+'" '+(id===v?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'
+}
+function keyEdit(n,v){
+ const k=buttons[keyIndex][0];let a=c.keys[k]||['','',''];
+ a[n]=v;if(!a[0])a=['','',''];c.keys[k]=a;draw()
+}
+function keyPage(){
+ const [code,name]=buttons[keyIndex], a=c.keys[code]||['','',''];
+ let ui=(!local?'<div class="notice">Служба кнопок · '+esc(data.diag['Служба кнопок']||'нет данных')+'</div>':'')+sw('blockAll','Отключить все 6 кнопок')+'<p class="hint">'+(c.blockAll?'Блокировка во всех приложениях имеет приоритет. Назначения ниже сохранены и заработают после снятия блокировки.':'Настройте каждую кнопку отдельно. Штатные действия сохраняются, пока вы их не измените.')+'</p><div class="remote">'+buttons.map(([k,n],i)=>'<button data-key="'+k+'" class="'+(keyIndex===i?'sel':'')+'" onclick="keyIndex='+i+';draw()">'+n+'<small>'+esc(({block:'Отключена',home:'Домой'})[c.keys[k]?.[0]]|| (c.keys[k]?.[0]?label(c.keys[k][0]):'Штатно'))+'</small></button>').join('')+'</div>';
+ ui+='<h3>'+name+' · TCL '+code+'</h3>';
+ for(let n=0;n<(a[0]?3:1);n++)ui+=row(['Короткое','Двойное','Долгое'][n],appsSelect(a[n],'keyEdit('+n+',this.value)','key',n));
+ ui+='<small>Для двойного или долгого нажатия сначала выберите короткое действие. Интервал двойного нажатия 320 мс, удержание 600 мс.</small><div class="buttons"><button onclick="keyPreset(1)">Шесть приложений</button><button onclick="keyPreset(0)">Штатные кнопки</button></div>';
+ ui+='<p class="notice">После установки откройте на ТВ ↓ → «Служба кнопок пульта» и вручную включите Minimal Home. До включения службы действуют штатные кнопки. Некоторые команды TCL может обработать раньше Android.</p>';
+ return ui+'<details><summary>Управление на главном экране</summary><p>↑ — недавние приложения. ↓ — меню лаунчера. Удерживайте OK на плитке для управления. Чтобы изменить порядок, выберите «Переместить», затем ← или →, OK для сохранения, Назад для отмены. Меню открывает все приложения. Удержание OK на шестерёнке открывает веб-доступ.</p></details>'
+}
+function keyPreset(mode){
+ c.keys={};buttons.forEach(([k],i)=>{let id=mode===1?ids[i]:mode===2?'block':'';c.keys[k]=[mode===1&&!Object.prototype.hasOwnProperty.call(data.apps,id)?'':id,'','']});draw()
+}
+function startupPage(){
+ return row('После загрузки',appsSelect(c.boot,"set('boot',this.value)",'start'))+
+ row('После сна',appsSelect(c.wake,"set('wake',this.value)",'start'))+sw('recent','Недавние приложения по ↑')+
+ '<p class="notice">Запуск через 4 секунды после появления домашнего экрана. Нажмите стрелку для отмены. Выход из приложения по кнопке «Домой» повторно его не запускает.</p><small>После сна функция работает, если процесс лаунчера сохранился и домашний экран остаётся активным. История учитывает запуски через Minimal Home.</small>'
+}
+function albumPage(){
+ let ui='<h3>Мои фотографии · '+c.album.length+' / 12</h3><div class="buttons"><button onclick="albumPick()">Добавить в альбом</button><button onclick="albumBing()">Коллекция Bing</button></div>';
+ if(c.album.length){
+ ui+=sw('useAlbum','Показывать альбом')+sw('onlyStars','Только избранные');
+ ui+='<div class="album">'+c.album.map((r,i)=>'<div class="photo"><button class="photoBtn" title="Предпросмотр" onclick="albumFocus='+i+';preview()"><img alt="Фото '+(i+1)+'" src="'+r.src+'"></button><select aria-label="Время показа" onchange="c.album['+i+'].period=this.value;preview()">'+['all','day','night'].map((m,n)=>'<option value="'+m+'" '+(r.period===m?'selected':'')+'>'+['Всегда','День','Вечер'][n]+'</option>').join('')+'</select><div class="buttons"><button title="Избранное" onclick="togglePhoto('+i+',0)">'+(r.star?'★':'☆')+'</button><button title="Пропускать" onclick="togglePhoto('+i+',1)">'+(r.skip?'Вернуть':'Скрыть')+'</button><button title="Удалить из альбома" onclick="c.album.splice('+i+',1);albumFocus=0;if(!c.album.length)c.useAlbum=false;draw()">×</button></div></div>').join('')+'</div>';
+ if(c.photo)ui+='<p>Закреплённая фотография имеет приоритет. Включите альбом, чтобы снять закрепление.</p>';
+ ui+='<small>День с 07 до 20 по часам ТВ. В остальное время — вечер. Если подходящих фото нет, используется Bing. Снимки в альбоме хранятся на телевизоре в 1280 × 720.</small>'}
+ return ui+'<p class="hint">Можно выбирать несколько файлов с компьютера, подключённой флешки или сетевой папки. Общий объём настроек с изображениями до 2,4 МБ.</p>'
+}
+function albumBing(){c.photo='';c.useAlbum=false;draw()}
+function togglePhoto(i,n){const k=n?'skip':'star';c.album[i][k]=!c.album[i][k];draw()}
+function albumPick(){
+ const input=document.createElement('input');input.type='file';input.multiple=true;input.accept='image/jpeg,image/png,image/webp';
+ input.onchange=async()=>{
+  const next=clone(c);
+  try{
+   if(next.album.length+input.files.length>12)throw Error('Максимум 12 снимков');
+   for(let f of input.files){
+    if(f.size>15728640||!/^image\/(jpeg|png|webp)$/.test(f.type))throw Error('Выберите JPEG, PNG или WebP до 15 МБ');
+    const b=await createImageBitmap(f),canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;
+    const sc=Math.max(1280/b.width,720/b.height),w=b.width*sc,h=b.height*sc;
+    canvas.getContext('2d').drawImage(b,(1280-w)/2,(720-h)/2,w,h);b.close();
+    let src=canvas.toDataURL('image/jpeg',.78);
+    if(src.length>300000)src=canvas.toDataURL('image/jpeg',.54);
+    if(!next.album.some(r=>r.src===src))next.album.push({src,period:'all',star:false,skip:false});
+   }
+   next.photo='';next.useAlbum=true;next.onlyStars=false;
+   c=validate(next);albumFocus=c.album.length-1;draw()
+  }catch(err){toast(err.message,true)}
+ };input.click()
+}
+function validateExtra(o){
+ for(let [k,min,max] of [['floatX',0,640],['floatY',0,360],['floatSize',16,80],['floatAlpha',10,100],['floatBg',0,100],['floatShadow',0,100],['floatRadius',0,32],['floatStep',1,15]]){
+ if(!Number.isInteger(o[k])||o[k]<min||o[k]>max)throw Error('Проверьте параметры часов')}
+ if(!['tl','tr','bl','br'].includes(o.floatCorner)||!/^#[0-9a-f]{6}$/i.test(o.floatColor))throw Error('Некорректный вид часов');
+ if(!Array.isArray(o.hidden))throw Error('Проверьте список скрытых приложений');
+ o.hidden=[...new Set(o.hidden.filter(x=>typeof x==='string'&&Object.prototype.hasOwnProperty.call(data.apps,x)&&!o.dock.includes(x)))];
+ for(let k of ['blockAll','recent','adaptive','horizontal','showClock','animateFocus','onlyStars','useAlbum'])if(typeof o[k]!=='boolean')throw Error('Ошибка настроек '+k);
+ const safe=id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(data.apps,id);
+ for(let k of ['boot','wake'])if(o[k]!=='last'&&!safe(o[k]))o[k]='';
+ let keys={};
+ for(let [k] of buttons){
+  let a=o.keys[k];
+  if(!Array.isArray(a))continue;
+  keys[k]=[0,1,2].map(n=>['block','home'].includes(a[n])||safe(a[n])?a[n]:'');
+  if(!keys[k][0])keys[k]=['','','']
+ }
+ o.keys=keys;
+ if(!Array.isArray(o.album)||o.album.length>12)throw Error('Некорректная коллекция');
+ o.album=o.album.map(r=>{
+  if(typeof r.src!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(r.src)||!['all','day','night'].includes(r.period))throw Error('Некорректная фотография в коллекции');
+  return {src:r.src,period:r.period,skip:!!r.skip,star:!!r.star}
+ })
+}
+
+function start(d){
+ data=d;c=clone({...more,...data.config});base=clone(c);focus=0;
+ $('#login').hidden=true;$('main').hidden=false;$('.actions').hidden=false;
+ $('#status').textContent=local?'Локальная версия':d.model+' · подключено';$('#status').classList.toggle('demo',local);
+ $('#subtitle').textContent=local?'Настройки сохраняются в этом браузере. Для переноса на ТВ используйте раздел «Копии».':'Изменения попадут на '+d.model+' после нажатия «Применить на ТВ».';
+ $('#apply').textContent=local?'Сохранить локально':'Применить на ТВ';draw()
+}
+const label=id=>c.labels[id]||data.apps[id]?.name||id;
+const image=id=>c.icons[id]||data.apps[id]?.img||'';
+function preview(){
+ const tv=$('.tv'),compact=c.theme==='compact',sz=compact?Math.min(c.size,86):c.size;
+ focus=Math.max(0,Math.min(focus,c.dock.length-1));
+ tv.style.setProperty('--accent',c.accent);tv.style.setProperty('--opacity',c.glass/100);
+ let photo=c.photo||(c.useAlbum&&c.album[albumFocus]?.src)||data.background;
+ tv.innerHTML='<div class="pic"></div><div class="shade" style="opacity:'+c.dim/100+'"></div><div class="time"><strong style="font-size:'+c.clock/9.6+'cqw">20:05</strong>Суббота, 31 октября<div class="temp">☾　+4°　'+esc(c.city)+' · Облачно</div>'+(c.forecast?'<div class="hour">21:00   22:00   23:00   00:00\n +4°     +3°     +3°     +2°</div>':'')+'</div>'+(c.credits&&!c.photo?'<div class="credit">'+esc(data.credit||'')+'</div>':'')+(c.caption?'<div class="cap">'+esc(c.dock.length?label(c.dock[focus]):'Все приложения')+'</div>':'')+'<div class="dock '+(c.theme==='glass'?'glass':'')+'">'+c.dock.map((id,i)=>'<button class="tile '+(focus===i?'focus':'')+'" title="'+esc(label(id))+'" style="width:'+sz/9.6+'cqw" onclick="focus='+i+';preview();$(\'.tv\').focus()">'+(image(id)?'<img alt="" src="'+esc(image(id))+'">':esc(label(id)))+'</button>').join('')+'<div class="utility">⠿</div><div class="utility">⚙</div></div>';
+ $('.time strong').hidden=!c.showClock;
+ if(c.useAlbum&&c.album.length&&$('.credit'))$('.credit').hidden=true;
+ if(photo) $('.pic').style.backgroundImage='url("'+photo+'")';
+ if(tab===8){
+ tv.querySelectorAll('.time,.cap,.dock,.credit,.shade').forEach(el=>el.hidden=true);
+ const clock=document.createElement('span');clock.id='overlayExample';
+ let x=c.floatCorner[1]==='r'?'right':'left',y=c.floatCorner[0]==='t'?'top':'bottom';
+ clock.style.cssText='position:absolute;'+x+':'+c.floatX/19.2+'cqw;'+y+':'+c.floatY/19.2+'cqw;font-size:'+c.floatSize/19.2+'cqw;opacity:'+c.floatAlpha/100+';color:'+c.floatColor+';background:rgba(6,12,16,'+c.floatBg/100+');border-radius:.38em;padding:.14em .33em;line-height:1.16;font-variant-numeric:tabular-nums;text-shadow:0 .04em .13em rgba(0,0,0,'+c.floatShadow/100+')';
+ clock.textContent=new Date().toTimeString().slice(0,c.floatSeconds?8:5);tv.append(clock)
+ }
+ let t=$('.focus');if(t){let dock=$('.dock');dock.scrollLeft=Math.max(0,t.offsetLeft+t.offsetWidth-dock.clientWidth+12)}
+ $('#mode').textContent=themes[c.theme]+' · '+c.dock.length+' из '+Object.keys(data.apps).length;
+ if(tab===8)$('#mode').textContent=c.floatOn?'Часы включены':'Пример · часы выключены';
+ $('.left .line small').textContent=tab===8?'Пример поверх видео':'Предпросмотр · ← → выбор плитки';
+ let dirty=JSON.stringify(c)!==JSON.stringify(base);$('#undo').disabled=!dirty||busy;$('#apply').disabled=!dirty||busy;$('#dirty').textContent=dirty?'Есть изменения':local?'Черновик':'Синхронизировано'
+}
+$('.tv').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();focus+=e.key==='ArrowRight'?1:-1;preview()}};
+function set(k,v){c[k]=v;if(k==="blockAll"){draw();return}if(k==="useAlbum"&&v){c.photo="";draw();return}preview()}
+const row=(n,s)=>'<label class="row"><span>'+n+'</span>'+s+'</label>';
+const sw=(k,n)=>row(n,'<input type="checkbox" '+(c[k]?'checked':'')+' onchange="set(\''+k+'\',this.checked)">');
+const range=(k,n,a,b,u='')=>row(n,'<input type="range" min="'+a+'" max="'+b+'" value="'+c[k]+'" oninput="this.nextElementSibling.textContent=this.value+\''+u+'\';set(\''+k+'\',+this.value)"><output>'+c[k]+u+'</output>');
+const select=(k,n,opts)=>row(n,'<select onchange="set(\''+k+'\','+(typeof c[k]==='number'?'+':'')+'this.value)">'+Object.entries(opts).map(([v,t])=>'<option value="'+v+'" '+(String(c[k])===v?'selected':'')+'>'+t+'</option>').join('')+'</select>');
+function draw(){
+ $('nav').innerHTML=tabs.map((v,i)=>'<button class="'+(i===tab?'current':'')+'" onclick="tab='+i+';draw()">'+v+'</button>').join('');
+ let html='<h2>'+tabs[tab]+'</h2>';
+ if(tab===0)html+='<div class="tabs">'+Object.entries(themes).map(([k,v])=>'<button class="'+(c.theme===k?'current':'')+'" onclick="set(\'theme\',\''+k+'\');draw()">'+v+'</button>').join('')+'</div>'+(c.theme==='glass'?range('glass','Затемнение стекла',0,100,'%'):'')+range('size','Плитки',76,124)+range('clock','Часы',54,100)+range('dim','Затемнение фона',0,100,'%')+sw('caption','Название приложения')+'<h3>Цвет выделения</h3><div class="buttons">'+['#a1f4d0','#ffffff','#ffcf80','#81c9ff','#cca9ff','#f9aeb6'].map(v=>'<button aria-label="'+v+'" class="swatch '+(v===c.accent?'active':'')+'" style="background:'+v+'" onclick="set(\'accent\',\''+v+'\');draw()"></button>').join('')+'<input aria-label="Свой цвет" type="color" value="'+c.accent+'" onchange="set(\'accent\',this.value);draw()"></div><small>Время и погода в примере условные. На ТВ используются системные часы и данные прогноза.</small>';
+ if(tab===1){
+ html+='<small>Перетащите строку или используйте стрелки. Нажмите на картинку, чтобы заменить баннер.</small><h3>Избранное</h3>';
+ html+=c.dock.map((id,i)=>'<div class="item" draggable="true" ondragstart="drag='+i+'" ondragend="drag=null" ondragover="event.preventDefault();this.classList.add(\'drop\')" ondragleave="this.classList.remove(\'drop\')" ondrop="event.preventDefault();move(drag,'+i+')"><button class="thumb" style="padding:0" title="Баннер" onclick="upload('+i+')">'+(image(id)?'<img alt="" class="thumb" src="'+esc(image(id))+'">':'+')+'</button><input maxlength="36" aria-label="Название '+esc(data.apps[id].name)+'" placeholder="'+esc(data.apps[id].name)+'" value="'+esc(c.labels[id]||'')+'" oninput="rename('+i+',this.value)">'+(c.icons[id]?'<button title="Исходный баннер" onclick="delete c.icons[c.dock['+i+']];draw()">↺</button>':'')+'<button title="Выше" '+(!i?'disabled':'')+' onclick="move('+i+','+(i-1)+')">↑</button><button title="Ниже" '+(i===c.dock.length-1?'disabled':'')+' onclick="move('+i+','+(i+1)+')">↓</button><button title="Убрать из избранного" onclick="c.dock.splice('+i+',1);draw()">−</button></div>').join('');
+ html+='<h3>Остальные приложения</h3>'+Object.keys(data.apps).map((id,i)=>c.dock.includes(id)?'':'<div class="item"><span>'+esc(label(id))+'</span><button onclick="hideApp('+i+')">'+(c.hidden.includes(id)?'Показать':'Скрыть')+'</button><button onclick="add('+i+')">+ Добавить</button></div>').join('')+'<small>Скрытые приложения не видны в списке и недавних, но остаются установленными.</small>'}
+ if(tab===2)html+='<p>'+(c.photo?'Своя фотография · закреплена':c.useAlbum?'Мой альбом':'Автоматическая коллекция Bing')+'</p><div class="buttons"><button onclick="upload(-1)">Загрузить фото</button>'+(c.photo?'<button onclick="c.photo=\'\';draw()">Вернуть Bing</button>':'')+'</div><small>JPG, PNG или WebP до 15 МБ. Кадр 16:9 подготавливается в браузере.</small>'+(c.photo?'':select('period','Смена фото',{30:'30 секунд',60:'1 минута',90:'90 секунд',180:'3 минуты',300:'5 минут',600:'10 минут',1800:'30 минут'})+sw('credits','Подпись фотографии'))+sw('motion','Движение обоев')+'<div class="notice"><strong>Движение повышает нагрузку на процессор.</strong> На TCL C7L при открытом главном экране — около ⅓ одного ядра. При выключенном движении фотографии по-прежнему плавно сменяют друг друга.</div>'+'<div class="notice">При открытии другого приложения смена, загрузка и движение обоев приостанавливаются.</div>';
+ if(tab===3)html+=row('Город','<input maxlength="40" value="'+esc(c.city)+'" oninput="set(\'city\',this.value)">')+['lat','lon'].map((k,i)=>row(i?'Долгота':'Широта','<input type="number" step="any" value="'+c[k]+'" oninput="set(\''+k+'\',this.valueAsNumber)">')).join('')+'<small>Прогноз берётся по координатам. Название — подпись на экране. Время московское.</small>'+select('weather','Обновление',{15:'15 минут',30:'30 минут',60:'60 минут'})+select('source','Источник',{auto:'Автоматически',met:'MET Norway',open:'Open-Meteo'})+sw('forecast','Почасовой прогноз')+'<div class="notice">Погода обновляется в фоне, пока Android сохраняет процесс лаунчера. В автоматическом режиме при недоступности MET Norway используется Open-Meteo.</div>';
+ if(tab===4)html+=keyPage();
+ if(tab===7)html+=startupPage();
+ if(tab===8)html+=sw('floatOn','Поверх других приложений')+
+ '<small>На домашнем экране остаются только штатные часы лаунчера. Разрешение Android · '+esc(local?'автономный режим':data.diag['Разрешение часов']||'нет данных')+'</small>'+
+ select('floatCorner','Положение',{tr:'Справа сверху',tl:'Слева сверху',br:'Справа снизу',bl:'Слева снизу'})+
+ range('floatSize','Размер',16,80,' px')+range('floatAlpha','Яркость',10,100,'%')+
+ range('floatShadow','Тень цифр',0,100,'%')+range('floatBg','Подложка',0,100,'%')+row('Цвет','<input id="clockColor" type="color" value="'+c.floatColor+'">')+sw('floatSeconds','Секунды')+
+ '<h3>Отступы от выбранного угла</h3><small>На компьютере стрелки на ползунке меняют значение на 1 пиксель интерфейса.</small>'+
+ range('floatX','По горизонтали',0,640,' px')+range('floatY','По вертикали',0,360,' px')+
+ '<h3>Сдвиг для OLED</h3>'+range('floatRadius','Радиус',0,32,' px')+range('floatStep','Интервал',1,15,' мин')+
+ '<p class="hint">Один шаг за интервал. Радиус 0 отключает движение. Это не гарантия защиты от выгорания. Системные окна и отдельные приложения могут скрывать часы.</p>';
+ if(tab===0)html+=sw('showClock','Показывать часы')+sw('adaptive','Адаптивное затемнение')+sw('animateFocus','Анимация фокуса');
+ if(tab===2)html+=sw('horizontal','Горизонтальное движение')+albumPage();
+ if(tab===5)html+=Object.entries(data.diag).map(([k,v])=>row(esc(k),'<b>'+esc(v)+'</b>')).join('')+'<div class="buttons"><button onclick="reloadState()">Перечитать данные</button></div><small>'+(local?'В локальном режиме нет доступа к показателям телевизора.':'Доступ можно закрыть на ТВ. Он также отключается при уходе с домашнего экрана или через 15 минут.')+'</small>';
+ if(tab===6)html+='<p>Резервная копия включает оформление, избранное, баннеры, фон и настройки погоды.</p><div class="buttons"><button onclick="backup()">Скачать JSON</button><button onclick="restore()">Импорт JSON</button></div><div class="notice">Импорт меняет черновик. Перед сохранением проверьте результат слева. Отсутствующие приложения пропускаются.</div><button onclick="resetDraft()">Стандартное оформление</button><p><small>Сброс сохранит порядок приложений, альбом, пульт и запуск. Файл копии может содержать ваши фотографии и координаты.</small></p>';
+ $('#edit').innerHTML=html;if(tab===8){
+ $('#clockColor').oninput=e=>set('floatColor',e.target.value);
+ for(const slider of document.querySelectorAll('#edit input[type=range]')){
+   const out=slider.nextElementSibling;
+   const field=document.createElement('input');field.type='number';field.min=slider.min;field.max=slider.max;
+   field.value=slider.value;field.style.cssText='max-width:60px;padding:5px 3px;text-align:right';
+   field.setAttribute('aria-label',slider.parentElement.firstChild.textContent+' — точное значение');
+   slider.addEventListener('input',()=>field.value=slider.value);
+   field.onchange=()=>{slider.value=field.value||slider.min;slider.dispatchEvent(new Event('input'))};
+   out.hidden=true;slider.parentNode.append(field);
+   slider.parentNode.firstChild.textContent+=out.textContent.replace(/[0-9]/g,'').trim()?' ('+out.textContent.replace(/[0-9]/g,'').trim()+')':'';
+ }
+}preview()
+}
+function rename(i,v){let id=c.dock[i];if(v.trim())c.labels[id]=v.trim();else delete c.labels[id];focus=i;preview()}
+function move(i,j){if(!Number.isInteger(i)||j<0||j>=c.dock.length)return;c.dock.splice(j,0,c.dock.splice(i,1)[0]);focus=j;draw()}
+function hideApp(i){let id=Object.keys(data.apps)[i];if(c.hidden.includes(id))c.hidden=c.hidden.filter(x=>x!==id);else c.hidden.push(id);draw()}
+function add(i){if(c.dock.length>=40)return toast('Максимум 40 приложений',true);c.hidden=c.hidden.filter(id=>id!==Object.keys(data.apps)[i]);c.dock.push(Object.keys(data.apps)[i]);focus=c.dock.length-1;draw()}
+function pick(accept,fn){let f=document.createElement('input');f.type='file';f.accept=accept;f.onchange=async()=>{if(f.files.length)try{await fn(f.files[0])}catch(e){toast(e.message,true)}};f.click()}
+function upload(i){pick('image/jpeg,image/png,image/webp',async file=>{
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>15728640)throw Error('Выберите JPG, PNG или WebP до 15 МБ');
+ const b=await createImageBitmap(file),x=document.createElement('canvas');x.width=i<0?1920:320;x.height=x.width*9/16;
+ const scale=Math.max(x.width/b.width,x.height/b.height),w=b.width*scale,h=b.height*scale;
+ x.getContext('2d').drawImage(b,(x.width-w)/2,(x.height-h)/2,w,h);b.close();
+ let jpg=x.toDataURL('image/jpeg',.84);if(jpg.length>1450000)jpg=x.toDataURL('image/jpeg',.62);
+ if(jpg.length>1450000)throw Error('Изображение слишком сложное. Выберите другое фото.');
+ if(i<0){c.useAlbum=false;c.photo=jpg;}else c.icons[c.dock[i]]=jpg;draw()
+})}
+function validate(raw){
+ if(!raw||typeof raw!=='object')throw Error('Нет настроек');
+ raw={...more,...raw};let o=clone(defaults);
+ for(let k of Object.keys(o)){if(typeof raw[k]!==typeof o[k]||raw[k]===null)throw Error('Некорректное поле '+k);o[k]=raw[k]}
+ for(let [k,min,max] of [['size',76,124],['clock',54,100],['dim',0,100],['glass',0,100],['lat',-90,90],['lon',-180,180]]){
+ if(!Number.isFinite(o[k])||o[k]<min||o[k]>max||(!['lat','lon'].includes(k)&&!Number.isInteger(o[k])))throw Error('Проверьте значение '+k)}
+ if(!Object.prototype.hasOwnProperty.call(themes,o.theme)||!['auto','met','open'].includes(o.source)||![15,30,60].includes(o.weather)||![30,60,90,180,300,600,1800].includes(o.period)||!/^#[\da-f]{6}$/i.test(o.accent)||!o.city.trim()||o.city.length>40)throw Error('Проверьте параметры оформления и погоды');
+ const jpg=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v);
+ if(o.photo&&!jpg(o.photo))throw Error('Неверный формат обоев');
+ if(!Array.isArray(o.dock)||o.dock.length>40||o.dock.some(x=>typeof x!=='string'))throw Error('Неверное избранное');
+ let has=id=>Object.prototype.hasOwnProperty.call(data.apps,id);
+ o.dock=[...new Set(o.dock.filter(has))];
+ for(let k of ['icons','labels']){
+ if(Array.isArray(o[k]))throw Error('Ошибка данных');
+ o[k]=Object.fromEntries(Object.entries(o[k]).filter(([id])=>has(id)));
+ for(let v of Object.values(o[k]))if(k==='icons'?!jpg(v):typeof v!=='string'||!v.trim()||v.length>36)throw Error('Проверьте названия и баннеры')}
+ validateExtra(o);
+ if(new Blob([JSON.stringify(o)]).size>2400000)throw Error('Копия превышает 2,4 МБ. Уменьшите число изображений.');
+ return o
+}
+function backup(){try{let blob=new Blob([JSON.stringify({minimalHome:1,config:validate(c)})],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='MinimalHome-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}catch(e){toast(e.message,true)}}
+function restore(){pick('.json',async f=>{if(f.size>2500000)throw Error('Файл больше 2,5 МБ');let d=JSON.parse(await f.text());if(d.minimalHome!==1)throw Error('Неизвестный формат копии');let next=validate(d.config);if(d.config.dock.length&&!next.dock.length)next.dock=c.dock;c=next;draw();toast('Копия загружена в черновик')})}
+function resetDraft(){c={...clone(defaults),dock:c.dock,keys:c.keys,blockAll:c.blockAll,boot:c.boot,wake:c.wake,album:c.album};draw()}
+function localData(){return {config:validateLocal(),apps:Object.fromEntries(ids.map((id,i)=>[id,{name:['TiviMate','YouTube','KinoWatch','HDRezka','LazyMedia Deluxe','TVIP Media','Файлы'][i],img:localIcons[i]}])),background:demoSky,credit:'Минималистичный пейзаж · Демо',diag:{'Режим':'Без подключения','Лаунчер':'2.3.2 Studio','Приложения':'Пример'}}}
+function validateLocal(){try{const saved=JSON.parse(localStorage.getItem('minimal-studio-v2'));if(!saved)return defaults;let prev=data;try{data={apps:Object.fromEntries(ids.map(id=>[id,{}]))};return validate(saved)}finally{data=prev}}catch{return defaults}}
+async function reloadState(){if(JSON.stringify(c)!==JSON.stringify(base)&&!confirm('Заменить несохранённый черновик?'))return;try{start(local?localData():await api('/state'))}catch(e){toast(e.message,true)}}
+$('#undo').onclick=()=>{c=clone(base);draw()};
+$('#apply').onclick=async()=>{if(busy)return;busy=true;$('main').inert=true;preview();try{
+ let next=validate(c);
+ if(local){localStorage.setItem('minimal-studio-v2',JSON.stringify(next));start(localData())}
+ else start(await api('/apply',{revision:data.revision,config:next}));
+ toast(local?'Сохранено в браузере':'Настройки применены')
+ }catch(e){toast(e.message,true)}finally{busy=false;$('main').inert=false;preview()}};
+$('#login input').oninput=e=>{e.target.value=e.target.value.replace(/\s/g,'').slice(0,6)};
+$('#login').onsubmit=async e=>{e.preventDefault();pin=$('#login input').value;try{start(await api('/state'));$('#login input').value=''}catch(e){toast(e.message,true)}};
+onbeforeunload=e=>{if(c&&JSON.stringify(c)!==JSON.stringify(base)){e.preventDefault();e.returnValue=''}};
+setInterval(()=>{let el=$('#overlayExample');if(el)el.textContent=new Date().toTimeString().slice(0,c.floatSeconds?8:5)},1000);
+const localIcons=[];
+if(local){
+ const svg=t=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t).replaceAll("'",'%27');
+ var demoSky=svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540"><linearGradient id="a" x2="0" y2="1"><stop stop-color="#23455d"/><stop offset=".63" stop-color="#ffc89e"/><stop offset="1" stop-color="#447580"/></linearGradient><path fill="url(#a)" d="M0 0H960V540H0Z"/><circle cx="658" cy="248" r="52" fill="#ffefc9"/><path fill="#526578" d="M0 300L210 183 520 352 794 225 960 314V540H0Z"/><path fill="#244757" d="M0 241L400 385 610 335 785 366 960 276V540H0Z"/><path fill="#142f3e" d="M0 352L584 449 960 331V540H0Z"/></svg>');
+ ['TV','YouTube','Кино','HD','LazyMedia','TVIP','Файлы'].forEach((label,i)=>localIcons.push(svg('<svg xmlns="http://www.w3.org/2000/svg" width="192" height="108"><rect width="100%" height="100%" fill="'+['#2169b4','#b83144','#385554','#835599','#326875','#275185','#504056'][i]+'"/><text x="96" y="61" fill="white" text-anchor="middle" font-family="sans-serif" font-size="23">'+label+'</text></svg>')));
+ start(localData())
+}else{$('#login').hidden=false;$('#status').textContent='Код с экрана ТВ'}
+</script></body></html>

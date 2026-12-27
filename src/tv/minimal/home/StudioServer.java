@@ -1,0 +1,99 @@
+package tv.minimal.home;
+
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** Short-lived, LAN-only session. No static file paths, cookies or command execution. */
+final class StudioServer implements Closeable {
+    interface Handler { String run(String path,String body) throws Exception; }
+    private final ServerSocket listener;
+    private final Handler handler;
+    private final byte[] page;
+    private final Set<Socket> clients=Collections.synchronizedSet(new HashSet<>());
+    private final ThreadPoolExecutor pool=new ThreadPoolExecutor(0,3,10,TimeUnit.SECONDS,new SynchronousQueue<>());
+    private final AtomicInteger failures=new AtomicInteger();
+    private final long until=System.nanoTime()+TimeUnit.MINUTES.toNanos(15);
+    final String host;
+    final String pin=String.format(Locale.ROOT,"%06d",new SecureRandom().nextInt(1000000));
+    String displayPin(){return pin.substring(0,3)+" "+pin.substring(3);}
+    StudioServer(InetAddress addr,int port,byte[] html,Handler api) throws IOException {
+        if(!addr.isSiteLocalAddress() && !addr.isLoopbackAddress()) throw new IOException("LAN only");
+        listener=new ServerSocket(port,4,addr);
+        listener.setSoTimeout(1000);
+        host=addr.getHostAddress()+":"+listener.getLocalPort();
+        page=html;
+        handler=api;
+    }
+    boolean active(){return !listener.isClosed() && System.nanoTime()<until && failures.get()<8;}
+    void start(){
+        new Thread(()->{
+            try {
+                while(active()){
+                    try {
+                        Socket s=listener.accept();
+                        clients.add(s);
+                        try { pool.execute(()->serve(s)); }
+                        catch(RejectedExecutionException e){clients.remove(s);s.close();}
+                    } catch(SocketTimeoutException ignored){}
+                }
+            } catch(IOException ignored){} finally{close();}
+        },"Studio LAN").start();
+    }
+    public void close(){
+        try{listener.close();}catch(IOException ignored){}
+        synchronized(clients){for(Socket s:clients)try{s.close();}catch(IOException ignored){}}
+        pool.shutdownNow();
+    }
+    static String line(InputStream in)throws IOException{
+        StringBuilder b=new StringBuilder();
+        while(b.length()<4096){
+            int c=in.read();
+            if(c<0) throw new EOFException();
+            if(c==10) return b.toString().trim();
+            b.append((char)c);
+        }
+        throw new IOException("line");
+    }
+    static void send(Socket s,int code,String type,byte[] data)throws IOException{
+        OutputStream out=s.getOutputStream();
+        String h="HTTP/1.1 "+code+(code==200?" OK":" Error")+"\r\nConnection: close\r\nCache-Control: no-store\r\n"+
+            "X-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"+
+            "Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n"+
+            "Content-Type: "+type+"; charset=utf-8\r\nContent-Length: "+data.length+"\r\n\r\n";
+        out.write(h.getBytes(StandardCharsets.US_ASCII));out.write(data);out.flush();
+    }
+    static void error(Socket s,int status)throws IOException{send(s,status,"application/json","{}".getBytes(StandardCharsets.UTF_8));}
+    void serve(Socket s){
+        try(Socket client=s){
+            client.setSoTimeout(5500);
+            InputStream in=new BufferedInputStream(client.getInputStream());
+            String[] first=line(in).split(" ");
+            if(first.length!=3)return;
+            Map<String,String> headers=new HashMap<>();
+            for(int i=0;;i++){
+                String h=line(in); if(h.isEmpty())break;
+                int k=h.indexOf(':');
+                if(i>48||k<1||headers.put(h.substring(0,k).toLowerCase(Locale.ROOT),h.substring(k+1).trim())!=null)return;
+            }
+            if(!host.equals(headers.get("host"))||!active()){error(s,403);return;}
+            if(first[0].equals("GET")&&first[1].equals("/")){send(s,200,"text/html",page);return;}
+            if(!first[0].equals("POST")||!Arrays.asList("/state","/apply").contains(first[1])){error(s,404);return;}
+            if(!("http://"+host).equals(headers.get("origin"))||!"application/json".equals(headers.get("content-type"))||headers.containsKey("transfer-encoding")){error(s,403);return;}
+            if(!pin.equals(headers.get("x-studio"))){failures.incrementAndGet();error(s,401);return;}
+            int n=Integer.parseInt(headers.get("content-length"));
+            if(n<0||n>2500000){error(s,413);return;}
+            byte[] data=new byte[n];new DataInputStream(in).readFully(data);
+            if(!active())return;
+            try{
+                String response=handler.run(first[1],new String(data,StandardCharsets.UTF_8));
+                send(s,200,"application/json",response.getBytes(StandardCharsets.UTF_8));
+            }catch(ConcurrentModificationException conflict){error(s,409);}
+            catch(Exception e){error(s,400);}
+        }catch(IOException|NumberFormatException ignored){}finally{clients.remove(s);}
+    }
+}
