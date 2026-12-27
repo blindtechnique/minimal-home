@@ -177,6 +177,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        updater.cancel();
         stopStudio();
         visible = false;
         wallEpoch++;
@@ -1275,7 +1276,7 @@ public class MainActivity extends Activity {
             }
         }
         long time=prefs.getLong("weatherTime",0);
-        JSONObject diag=new JSONObject().put("Версия","2.3.2 Studio").put("Android",android.os.Build.VERSION.RELEASE)
+        JSONObject diag=new JSONObject().put("Версия","2.3.3 Studio").put("Android",android.os.Build.VERSION.RELEASE)
            .put("Память процесса",android.os.Debug.getPss()/1024+" МБ PSS")
            .put("Служба кнопок",RemoteService.connected?"Подключена":"Отключена").put("Последняя кнопка",RemoteService.lastButton).put("Разрешение часов",android.provider.Settings.canDrawOverlays(this)?"Есть":"Нет").put("Фото Bing",wallFiles.size()).put("Приложения",apps.size())
            .put("Погода",time==0?"Нет данных":new java.text.SimpleDateFormat("dd.MM HH:mm",Locale.ROOT).format(new java.util.Date(time)));
@@ -1493,13 +1494,15 @@ public class MainActivity extends Activity {
         next.put("dock",new JSONArray(dockPackages()));
         applyStudio(next,new LinkedHashMap<>(customBanners));
     }
+    final Updater updater = new Updater(this);
     void homeMenu(){
         String[] toggles={"motion","horizontal","adaptive","credits","recent","forecast","showClock","blockAll"};
-        String[] rows={"Следующее фото","Приближение","Горизонтальное движение","Адаптивное затемнение","Подпись фото","Недавние приложения","Прогноз","Часы","Отключить 6 нижних кнопок","Веб-доступ","Служба кнопок пульта","Часы поверх приложений"+(options.optBoolean("floatOn")?"   ✓":"")};
+        String[] rows={"Следующее фото","Приближение","Горизонтальное движение","Адаптивное затемнение","Подпись фото","Недавние приложения","Прогноз","Часы","Отключить 6 нижних кнопок","Веб-доступ","Служба кнопок пульта","Часы поверх приложений"+(options.optBoolean("floatOn")?"   ✓":""),"Проверить обновления"};
         for(int i=0;i<toggles.length;i++)rows[i+1]+=(options.optBoolean(toggles[i],i>=4&&i<7)?"   ✓":"");
         new android.app.AlertDialog.Builder(this).setTitle("Minimal Home").setItems(rows,(dlg,k)->{
             if(k==0){if(options.optString("photo").isEmpty())showNextWall();else toast("Сейчас закреплена фотография");return;}
             if(k==9){studioDialog();return;}
+            if(k==12){updater.check();return;}
             if(k==11){
                 try{
                     boolean enable=!options.optBoolean("floatOn");
