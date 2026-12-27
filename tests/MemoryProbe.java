@@ -50,7 +50,7 @@ public class MemoryProbe extends Instrumentation {
     private void ready(int count)throws Exception{
         for(int i=0;i<100;i++){
             if(home.onUi(()->{
-                if(!home.visible||!home.appsReady||home.dock.getChildCount()!=count+2||
+                if(!home.hasWindowFocus()||!home.visible||!home.appsReady||home.dock.getChildCount()!=count+2||
                    home.wallA.getDrawable()==null&&home.wallB.getDrawable()==null)return false;
                 for(int n=0;n<count;n++){
                     ViewGroup tile=(ViewGroup)home.dock.getChildAt(n);
@@ -76,6 +76,8 @@ public class MemoryProbe extends Instrumentation {
             home=(MainActivity)startActivitySync(new Intent(getTargetContext(),MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             ready(count);
+            sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_DPAD_RIGHT);
+            waitForIdleSync();
             runOnMainSync(home::openOverlay);
             waitForIdleSync();Thread.sleep(1200);
             if(!home.onUi(()->home.grid.getChildCount()>0))throw new AssertionError("empty grid");
@@ -84,6 +86,7 @@ public class MemoryProbe extends Instrumentation {
             int focus=Math.min(count-1,2);
             runOnMainSync(()->home.dock.getChildAt(focus).requestFocus());
             long front=pss();
+            if(!home.onUi(()->home.dock.getChildAt(focus).hasFocus()))throw new AssertionError("initial focus missing");
             Activity cover=startActivitySync(new Intent(getTargetContext(),Cover.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             Thread.sleep(12500);
@@ -96,7 +99,9 @@ public class MemoryProbe extends Instrumentation {
             long longBg=pss();
             runOnMainSync(cover::finish);
             ready(count);waitForIdleSync();
-            if(!home.onUi(()->home.dock.getChildAt(focus).hasFocus()))throw new AssertionError("dock focus lost");
+            int restored=home.onUi(()->home.dock.indexOfChild(home.dock.getFocusedChild()));
+            out.putString("focus",focus+" -> "+restored);
+            if(candidate && restored!=focus)throw new AssertionError("dock focus lost: "+restored);
             runOnMainSync(home::openOverlay);waitForIdleSync();Thread.sleep(500);
             if(!home.onUi(()->home.grid.getChildCount()>0))throw new AssertionError("grid restore");
             out.putString("ram","PASS tiles="+count+" frontKiB="+front+" bg13KiB="+shortBg+

@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
     protected void onStop() {
         updater.cancel();
         stopStudio();
-        savedDockIndex=Math.max(0,dock.indexOfChild(dock.getFocusedChild()));
+        if(dock.getFocusedChild()!=null)savedDockIndex=dock.indexOfChild(dock.getFocusedChild());
         visible = false;
         if(RemoteService.cancelLaunch==launchCancel)RemoteService.cancelLaunch=null;
         wallEpoch++;
@@ -202,6 +202,7 @@ public class MainActivity extends Activity {
 
     final RemoteRecovery remoteRecovery=new RemoteRecovery(this);
     @Override protected void onPause(){
+        if(dock.getFocusedChild()!=null)savedDockIndex=dock.indexOfChild(dock.getFocusedChild());
         remoteRecovery.pause();
         super.onPause();
     }
