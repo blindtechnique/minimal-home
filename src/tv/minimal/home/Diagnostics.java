@@ -21,7 +21,7 @@ final class Diagnostics {
         files=home.getFilesDir().listFiles();
         if(files!=null)for(File f:files)if(f.getName().startsWith("studio-"))photos+=f.length();
         d.put("Кеш Bing",walls/1024+" КБ").put("Пользовательские фото и баннеры",photos/1024+" КБ")
-         .put("Настройки",home.options.toString().getBytes("UTF-8").length+" байт")
+         .put("Настройки",home.prefs.getString("studio","{}").getBytes("UTF-8").length+" байт")
          .put("Источник погоды",home.prefs.getString("weatherSource","Нет данных"))
          .put("Последняя ошибка погоды",home.weather.error.isEmpty()?"Нет":home.weather.error)
          .put("Память процесса",Debug.getPss()/1024+" МБ PSS")

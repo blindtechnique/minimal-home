@@ -261,6 +261,7 @@ function validate(raw){
  if(!Object.prototype.hasOwnProperty.call(themes,o.theme)||!['auto','met','open'].includes(o.source)||![15,30,60].includes(o.weather)||![30,60,90,180,300,600,1800].includes(o.period)||!/^#[\da-f]{6}$/i.test(o.accent)||!o.city.trim()||o.city.length>40)throw Error('Проверьте параметры оформления и погоды');
  const jpg=v=>typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v);
  if(!['device','city'].includes(o.zone))try{new Intl.DateTimeFormat('ru',{timeZone:o.zone})}catch{throw Error('Проверьте часовой пояс')}
+ if(!/^[A-Za-z0-9_+/-]+$/.test(o.zone))throw Error('Проверьте часовой пояс');
  if(o.photo&&(!jpg(o.photo)||o.photo.length>1500000))throw Error('Неверный формат обоев');
  if(!Array.isArray(o.dock)||o.dock.length>40||o.dock.some(x=>typeof x!=='string'))throw Error('Неверное избранное');
  let has=id=>Object.prototype.hasOwnProperty.call(data.apps,id);

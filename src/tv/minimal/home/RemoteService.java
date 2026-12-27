@@ -63,7 +63,7 @@ public final class RemoteService extends AccessibilityService implements SharedP
         if(e.getAction()==KeyEvent.ACTION_DOWN){
             if(e.getRepeatCount()!=0||active.containsKey(k))return true;
             Press p=new Press();active.put(k,p);
-            p.hold=()->{p.held=true;perform(a.optString(2));};
+            p.hold=()->{p.held=true;perform("Удержание",a.optString(2));};
             if(!a.optString(2).isEmpty())ui.postDelayed(p.hold,600);
             return true;
         }
@@ -73,27 +73,27 @@ public final class RemoteService extends AccessibilityService implements SharedP
         ui.removeCallbacks(p.hold);
         if(e.isCanceled()||p.held)return true;
         Runnable pending=taps.remove(k);
-        if(pending!=null){ui.removeCallbacks(pending);perform(a.optString(1));}
-        else if(a.optString(1).isEmpty())perform(a.optString(0));
+        if(pending!=null){ui.removeCallbacks(pending);perform("Двойное",a.optString(1));}
+        else if(a.optString(1).isEmpty())perform("Короткое",a.optString(0));
         else{
-            Runnable single=()->{taps.remove(k);perform(a.optString(0));};
+            Runnable single=()->{taps.remove(k);perform("Короткое",a.optString(0));};
             taps.put(k,single);ui.postDelayed(single,320);
         }
         return true;
     }
-    void perform(String id){
-        if(id.isEmpty()||id.equals("block")){lastResult="Заблокировано";return;}
+    void perform(String gesture,String id){
+        if(id.isEmpty()||id.equals("block")){lastResult=gesture+" · заблокировано";return;}
         ui.post(()->{
             try{
-                if(id.equals("home")){lastResult=performGlobalAction(GLOBAL_ACTION_HOME)?"Домой":"Не удалось открыть Домой";return;}
+                if(id.equals("home")){lastResult=gesture+" · "+(performGlobalAction(GLOBAL_ACTION_HOME)?"Домой":"Не удалось открыть Домой");return;}
                 Intent launch=getPackageManager().getLeanbackLaunchIntentForPackage(id);
                 if(launch==null)launch=getPackageManager().getLaunchIntentForPackage(id);
                 if(launch==null)throw new ActivityNotFoundException();
                 startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                lastResult="Запрошен запуск "+id;
+                lastResult=gesture+" · запрошен запуск "+id;
                 prefs.edit().putString("recent",Rules.history(prefs.getString("recent",""),id)).apply();
             }catch(RuntimeException err){
-                lastResult="Ошибка запуска "+id;
+                lastResult=gesture+" · ошибка запуска "+id;
                 android.widget.Toast.makeText(this,"Приложение недоступно",android.widget.Toast.LENGTH_SHORT).show();
             }
         });

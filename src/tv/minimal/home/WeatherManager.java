@@ -45,8 +45,13 @@ final class WeatherManager {
                     if(current!=home.options){weatherTick.run();return;}
                     error=line==null?"Источник недоступен":tz.equals("city")&&zone.isEmpty()?"Часовой пояс недоступен, используется время ТВ":"";
                     if(!zone.isEmpty())home.prefs.edit().putString("cityZone",zone).apply();
-                    if(line!=null)home.prefs.edit().putString("weatherSource",sourceName).putString("weather",line).putString("hours",hourly)
-                        .putLong("weatherTime",System.currentTimeMillis()).apply();
+                    if(line!=null){
+                        android.content.SharedPreferences.Editor cache=home.prefs.edit()
+                            .putString("weatherSource",sourceName).putString("weather",line)
+                            .putLong("weatherTime",System.currentTimeMillis());
+                        if(!hourly.isEmpty())cache.putString("hours",hourly);
+                        cache.apply();
+                    }
                     home.renderWeather();
                     home.ui.postDelayed(this,line == null ? 5 * 60000L : home.weatherDelay());
                 });

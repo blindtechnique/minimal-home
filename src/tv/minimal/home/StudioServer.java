@@ -90,7 +90,7 @@ final class StudioServer implements Closeable {
             if(n>4096&&!auth.valid(headers.get("x-studio"))){error(s,401);return;}
             byte[] data=new byte[n];new DataInputStream(in).readFully(data);
             if(!("http://"+host).equals(headers.get("origin"))||!"application/json".equals(headers.get("content-type"))||headers.containsKey("transfer-encoding")){error(s,403);return;}
-            if(!first[0].equals("POST")||!Arrays.asList("/login","/state","/apply","/preview","/diagnostics").contains(first[1])){error(s,404);return;}
+            if(!Arrays.asList("/login","/state","/apply","/preview","/diagnostics").contains(first[1])){error(s,404);return;}
             String credential=headers.get("x-studio");
             boolean login=first[1].equals("/login");
             if(!login&&!auth.valid(credential)){error(s,401);return;}

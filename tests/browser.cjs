@@ -33,6 +33,10 @@ try{
  await page.locator('[data-key="4186"]').click();assert.equal(await page.locator('#edit select').first().inputValue(),'ar.tvplayer.tv');
  assert.equal(await page.locator('#edit select').nth(1).inputValue(),'block');
  await press('Запуск');assert.equal(await page.locator('#edit select').first().inputValue(),'ar.tvplayer.tv');
+ await press('Погода');
+ await page.locator('#edit select').first().selectOption('Europe/Berlin');
+ assert.equal(await page.evaluate(()=>validate(c).zone),'Europe/Berlin');
+ assert(await page.evaluate(()=>{try{validate({...c,icons:{[c.dock[0]]:'data:image/jpeg;base64,'+'a'.repeat(150000)}});return false}catch{return true}}));
  await press('Часы');await page.locator('#edit input[type=checkbox]').first().check();
  await page.locator('#edit select').selectOption('bl');
  assert((await page.locator('#overlayExample').getAttribute('style')).includes('bottom'));

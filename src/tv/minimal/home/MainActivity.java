@@ -627,6 +627,7 @@ public class MainActivity extends Activity {
         }
     }
     void openOverlay() {
+        if(!appsReady){toast("Список приложений ещё загружается");return;}
         if(overlay.getVisibility()==View.VISIBLE)return;
         returnIndex=Math.max(0,dock.indexOfChild(getCurrentFocus()));
         dockScroller.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
@@ -753,6 +754,7 @@ public class MainActivity extends Activity {
     };
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
+        previews.clear();
         if(!visible && level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) releaseWalls.run();
     }
 
@@ -1062,12 +1064,13 @@ public class MainActivity extends Activity {
         }
     };
     final LaunchController launches=new LaunchController(this);
-    final Runnable launchCancel=launches::cancelAuto;
+    boolean interactedBeforeLoad;
+    final Runnable launchCancel=()->{if(!appsReady)interactedBeforeLoad=true;launches.cancelAuto();};
     void toast(String msg){android.widget.Toast.makeText(this,msg,android.widget.Toast.LENGTH_SHORT).show();}
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         int k=event.getKeyCode();
         boolean down=event.getAction()==KeyEvent.ACTION_DOWN;
-        if(down)launches.cancelAuto();
+        if(down)launchCancel.run();
         if(overlay.getVisibility()==View.VISIBLE){
             if(k==KeyEvent.KEYCODE_MENU){
                 if(down&&event.getRepeatCount()==0)closeOverlay();

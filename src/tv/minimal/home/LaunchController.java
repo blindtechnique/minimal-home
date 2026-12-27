@@ -30,6 +30,6 @@ final class LaunchController {
         int now=android.provider.Settings.Global.getInt(home.getContentResolver(),"boot_count",-1);
         int last=home.prefs.getInt("bootSeen",-1);
         if(now>=0)home.prefs.edit().putInt("bootSeen",now).apply();
-        if(Rules.newBoot(now,last))scheduleAuto("boot");
+        if(!home.interactedBeforeLoad&&Rules.newBoot(now,last))scheduleAuto("boot");
     }
 }

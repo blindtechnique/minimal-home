@@ -25,7 +25,9 @@ final class StudioController {
         Map<String,Drawable> banners=new LinkedHashMap<>();
         if(route.equals("/apply")){
             Set<String> installed=home.onUi(()->new HashSet<>(home.apps.keySet()));
-            clean=StudioOptions.clean(input.getJSONObject("config"),installed,MainActivity::checkImage);
+            JSONObject config=input.getJSONObject("config");
+            StudioOptions.require(config.toString().replace("\\/","/").getBytes("UTF-8").length<=2400000);
+            clean=StudioOptions.clean(config,installed,MainActivity::checkImage);
             home.storeMedia(clean);
             home.decodeBanners(clean,banners);
         }
