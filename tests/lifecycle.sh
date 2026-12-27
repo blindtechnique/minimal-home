@@ -11,7 +11,7 @@ start() {
   tv shell dumpsys window > /tmp/minimal-window
   grep -E 'mCurrentFocus=.*tv.minimal.home' /tmp/minimal-window
 }
-trap 'tv logcat -b crash -d' EXIT
+trap 'tv logcat -b crash -d; tv logcat -d -s MinimalHome:W' EXIT
 start
 tv shell input keyevent 82
 tv shell input keyevent 4

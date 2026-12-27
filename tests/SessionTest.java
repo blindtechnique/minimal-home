@@ -88,6 +88,14 @@ public final class SessionTest {
             for(Future<Integer> f:pending)assert f.get()==200;
             assert apply(s,token,"{}")==200;
         }finally{release.countDown();workers.shutdownNow();}
+        int port=0;
+        for(int i=0;i<10;i++){
+            try(StudioServer server=new StudioServer(LOOP,port,PAGE,(p,b)->"{}")){
+                server.start();
+                port=Integer.parseInt(server.host.substring(server.host.lastIndexOf(':')+1));
+                assert apply(server,login(server),"{}")==200;
+            }
+        }
         lostReply();
         race();
         System.out.println("HTTP boundaries, interrupted body, expiry, pool recovery and revision race OK");

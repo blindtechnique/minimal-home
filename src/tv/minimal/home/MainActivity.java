@@ -823,6 +823,7 @@ public class MainActivity extends Activity {
                     "\n\nСеанс закроется через 15 минут или при выходе из лаунчера. HTTP без шифрования. Используйте только доверенную сеть.")
                 .setNegativeButton("Закрыть доступ",(d,b)->stopStudio()).setPositiveButton("Скрыть",null).show();
         }catch(Exception e){
+            android.util.Log.w("MinimalHome","Studio start failed: "+e.getClass().getSimpleName());
             stopStudio();
             android.widget.Toast.makeText(this,"Проверьте сеть и доступность порта 8787",android.widget.Toast.LENGTH_LONG).show();
         }

@@ -27,8 +27,15 @@ final class StudioServer implements Closeable {
     StudioServer(InetAddress addr,int port,byte[] html,Handler api,long durationMs) throws IOException {
         until=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(durationMs);
         if(!addr.isSiteLocalAddress() && !addr.isLoopbackAddress()) throw new IOException("LAN only");
-        listener=new ServerSocket(port,4,addr);
-        listener.setSoTimeout((int)Math.min(1000,Math.max(1,durationMs)));
+        listener=new ServerSocket();
+        try{
+            listener.setReuseAddress(true);
+            listener.bind(new InetSocketAddress(addr,port),4);
+            listener.setSoTimeout((int)Math.min(1000,Math.max(1,durationMs)));
+        }catch(IOException failure){
+            listener.close();
+            throw failure;
+        }
         host=addr.getHostAddress()+":"+listener.getLocalPort();
         page=html;
         handler=api;

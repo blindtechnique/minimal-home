@@ -49,9 +49,10 @@ public final class StudioProbe extends Instrumentation {
     }
 
     private WeakReference<StudioServer> cycle(int i)throws Exception{
+        waitForIdleSync();
         runOnMainSync(home::studioDialog);
         StudioServer server=home.studio;
-        if(server==null)throw new AssertionError("studio start");
+        if(server==null)throw new AssertionError("studio start cycle "+i+", appsReady="+home.appsReady+", visible="+home.visible);
         String token=login(server);
         JSONObject state=new JSONObject(post(server,"/state",token,"{}"));
         Iterator<String> apps=state.getJSONObject("apps").keys();
@@ -76,7 +77,10 @@ public final class StudioProbe extends Instrumentation {
             for(int i=0;i<100&&!home.onUi(()->home.appsReady);i++)Thread.sleep(100);
             List<WeakReference<StudioServer>> refs=new ArrayList<>();
             long before=Debug.getPss();
-            for(int i=0;i<10;i++)refs.add(cycle(i));
+            for(int i=0;i<10;i++){
+                refs.add(cycle(i));
+                Thread.sleep(150);
+            }
             WeakReference<Object> control=new WeakReference<>(new Object());
             int live=10;
             for(int i=0;i<12&&live>0;i++){
