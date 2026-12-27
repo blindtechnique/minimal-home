@@ -32,6 +32,9 @@ final class StudioOptions {
         require(Arrays.asList(30,60,90,180,300,600,1800).contains(out.getInt("period")));
         require(Arrays.asList(15,30,60).contains(out.getInt("weather")));
         require(Arrays.asList("panorama","glass","compact").contains(raw.getString("theme")));
+        String zone=raw.optString("zone","device");
+        require(zone.equals("device")||zone.equals("city")||java.time.ZoneId.getAvailableZoneIds().contains(zone));
+        out.put("zone",zone);
         require(Arrays.asList("auto","met","open").contains(raw.getString("source")));
         require(raw.getString("accent").matches("#[0-9a-fA-F]{6}"));
         for(String k:new String[]{"theme","accent","source"})out.put(k,raw.getString(k));

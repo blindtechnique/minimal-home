@@ -1,0 +1,62 @@
+name: Minimal Home
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: SDK and test dependencies
+        shell: pwsh
+        run: |
+          & "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat" "platforms;android-34" "build-tools;34.0.0"
+          if($LASTEXITCODE){throw 'SDK'}
+          Invoke-WebRequest https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar -OutFile json.jar
+          if((Get-FileHash json.jar).Hash -ne '3EA61B2A06E31EDF1C91134FE9106B0EBB16628BE169F3DB75BC7A2B06B45796'){throw 'JSON checksum'}
+          npm install --no-save --ignore-scripts playwright@1.55.1
+      - name: Unit and browser tests
+        run: ./test.ps1
+      - name: Build with a disposable signing key
+        shell: pwsh
+        run: |
+          $env:MH_KEYSTORE="$env:RUNNER_TEMP\ci.p12"
+          $env:MH_PASSWORD=[guid]::NewGuid().ToString()
+          keytool -genkeypair -alias ci -keystore $env:MH_KEYSTORE -storepass:env MH_PASSWORD -keyalg RSA -keysize 2048 -validity 3 -dname "CN=CI"
+          ./build.ps1
+          if((Get-Item MinimalHome.apk).Length -gt 250KB){throw 'APK size'}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator-test-only
+          path: MinimalHome.apk
+          retention-days: 1
+  lifecycle:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator-test-only
+      - name: Enable KVM
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: bash tests/lifecycle.sh

@@ -7,7 +7,7 @@ import java.security.MessageDigest;
 final class Release {
     static final String REPO = "blindtechnique/minimal-home";
     static final String API = "https://api.github.com/repos/"+REPO+"/releases/latest";
-    final String version, url, digest;
+    final String version, url, digest, notes;
     final int size;
 
     static String numeric(String s) {
@@ -21,6 +21,8 @@ final class Release {
         String tag = r.getString("tag_name");
         if (!tag.startsWith("v") || r.getBoolean("draft") || r.getBoolean("prerelease"))
             throw new IllegalArgumentException("Unstable release");
+        String text=r.optString("body","").trim();
+        notes=text.length()>650?text.substring(0,650)+"…":text;
         version = numeric(tag.substring(1));
         url = "https://github.com/"+REPO+"/releases/download/"+tag+"/MinimalHome.apk";
         JSONArray assets = r.getJSONArray("assets");

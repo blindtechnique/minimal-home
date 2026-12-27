@@ -36,6 +36,11 @@ public class RulesTest{
     assert saved.getBoolean("blockAll");
     assert saved.getJSONObject("keys").getJSONArray("4143").getString(1).equals("ar.tvplayer.tv");
     assert saved.getJSONArray("album").length()==1;
+    cfg.put("zone","Europe/Berlin");
+    assert StudioOptions.clean(cfg,installed,check).getString("zone").equals("Europe/Berlin");
+    cfg.put("zone","Mars/Test");
+    try{StudioOptions.clean(cfg,installed,check);throw new AssertionError();}catch(IllegalArgumentException correct){}
+    cfg.put("zone","device");
     cfg.put("boot","unavailable");
     try{StudioOptions.clean(cfg,installed,check);throw new AssertionError();}catch(IllegalArgumentException correct){}
     System.out.println("Rules: 6 exact codes, device filtering, history, boot, albums, configuration OK");

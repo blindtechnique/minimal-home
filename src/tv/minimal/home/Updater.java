@@ -27,6 +27,22 @@ final class Updater {
     }
 
     void check(){run(null);}
+    void cleanup(){
+        File[] files=home.getCacheDir().listFiles();
+        if(files==null)return;
+        long age=System.currentTimeMillis()-86400000L;
+        for(File f:files){
+            if(f.getName().startsWith("update-")&&f.getName().endsWith(".apk")&&f.lastModified()<age)f.delete();
+        }
+        File apk=UpdateProvider.file(home);
+        if(!apk.isFile())return;
+        try{
+            PackageManager pm=home.getPackageManager();
+            PackageInfo cached=pm.getPackageArchiveInfo(apk.getAbsolutePath(),0);
+            if(cached==null||apk.lastModified()<age||
+                cached.getLongVersionCode()<=pm.getPackageInfo(home.getPackageName(),0).getLongVersionCode())apk.delete();
+        }catch(Exception ignored){}
+    }
 
     private void run(Release selected){
         cancel();
@@ -40,15 +56,23 @@ final class Updater {
                 if(selected==null){
                     Release release=new Release(home.httpGet(Release.API));
                     String current=local.versionName.replace("-studio","");
+                    home.prefs.edit().putString("lastRelease",release.version+" · "+
+                        new java.text.SimpleDateFormat("dd.MM HH:mm",java.util.Locale.ROOT).format(new java.util.Date())).apply();
                     boolean newer=release.newer(current);
                     finish(id,()->{
                         if(!newer){
                             dialog=panel("Установлена версия "+current+". Более новых стабильных выпусков на GitHub нет.").show();
                             return;
                         }
-                        dialog=panel("Установлена "+current+". Доступна "+release.version+" ("+((release.size+1023)/1024)+" КБ). Установку нужно подтвердить в Android.")
+                        dialog=panel("Установлена "+current+". Доступна "+release.version+" ("+((release.size+1023)/1024)+" КБ). Установку нужно подтвердить в Android.\n\n"+release.notes+
+                            "\n\nПеред обновлением можно сохранить настройки через веб-панель → Копии → Скачать JSON.")
+                            .setNeutralButton("Веб-доступ",(d,k)->home.studioDialog())
                             .setPositiveButton("Скачать",(d,k)->prepare(release)).show();
                     });
+                    return;
+                }
+                if(home.getCacheDir().getUsableSpace()<selected.size*3L+4L*1024*1024){
+                    finish(id,()->dialog=panel("Недостаточно места для загрузки. Освободите память и повторите проверку.").show());
                     return;
                 }
                 byte[] bytes=home.download(selected.url,-1);
@@ -59,7 +83,11 @@ final class Updater {
                 try{
                     try(FileOutputStream out=new FileOutputStream(tmp)){out.write(bytes);}
                     PackageInfo apk=pm.getPackageArchiveInfo(tmp.getAbsolutePath(),PackageManager.GET_SIGNING_CERTIFICATES);
-                    if(apk==null || !local.packageName.equals(apk.packageName)
+                    if(apk!=null && apk.applicationInfo!=null && apk.applicationInfo.minSdkVersion>android.os.Build.VERSION.SDK_INT){
+                        finish(id,()->dialog=panel("Для этой версии нужен более новый Android. Обновление отменено.").show());
+                        return;
+                    }
+                    if(apk==null || apk.applicationInfo==null || !local.packageName.equals(apk.packageName)
                         || apk.getLongVersionCode()<=local.getLongVersionCode()
                         || !(selected.version+"-studio").equals(apk.versionName)
                         || apk.signingInfo==null || local.signingInfo==null
@@ -78,7 +106,7 @@ final class Updater {
             }catch(SecurityException e){
                 finish(id,()->dialog=panel("Файл, версия или подпись не совпадают. Установка отменена.").show());
             }catch(Exception e){
-                finish(id,()->dialog=panel("Не удалось получить или проверить выпуск GitHub. Проверьте сеть и повторите позже.").show());
+                finish(id,()->dialog=panel("Не удалось получить или проверить выпуск GitHub. Проверьте сеть и повторите загрузку.").setPositiveButton("Повторить",(d,k)->check()).show());
             }
         });
     }

@@ -11,9 +11,9 @@ final class Forecast {
         return Math.max(0,interval-(now-last));
     }
 
-    static String format(String data, long now) {
+    static String format(String data,long now,ZoneId zone) {
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
-                .withZone(ZoneId.of("Europe/Moscow"));
+                .withZone(zone);
         StringBuilder times = new StringBuilder(), temps = new StringBuilder();
         int n = 0;
         for (String item : data.split(",")) {

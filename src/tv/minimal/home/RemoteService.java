@@ -10,6 +10,8 @@ import java.util.*;
 public final class RemoteService extends AccessibilityService implements SharedPreferences.OnSharedPreferenceChangeListener {
     static volatile boolean connected;
     static volatile String lastButton="Нет данных";
+    static volatile String lastResult="Нет данных";
+    static Runnable cancelLaunch;
     private SharedPreferences prefs;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private boolean blockAll;
@@ -50,6 +52,10 @@ public final class RemoteService extends AccessibilityService implements SharedP
         if(dev==null||!TclRemote.match(k,e.getScanCode(),dev.getName()))return false;
         if(e.getAction()==KeyEvent.ACTION_DOWN)
             lastButton=TclRemote.buttonName(k)+" · "+k;
+        if(e.getAction()==KeyEvent.ACTION_DOWN){
+            if(cancelLaunch!=null)cancelLaunch.run();
+            lastResult=blockAll?"Заблокировано":"Штатное действие";
+        }
         if(blockAll)return true;
         if(bindings==null)return false;
         JSONArray a=bindings.optJSONArray(Integer.toString(k));
@@ -76,16 +82,18 @@ public final class RemoteService extends AccessibilityService implements SharedP
         return true;
     }
     void perform(String id){
-        if(id.isEmpty()||id.equals("block"))return;
+        if(id.isEmpty()||id.equals("block")){lastResult="Заблокировано";return;}
         ui.post(()->{
             try{
-                if(id.equals("home")){performGlobalAction(GLOBAL_ACTION_HOME);return;}
+                if(id.equals("home")){lastResult=performGlobalAction(GLOBAL_ACTION_HOME)?"Домой":"Не удалось открыть Домой";return;}
                 Intent launch=getPackageManager().getLeanbackLaunchIntentForPackage(id);
                 if(launch==null)launch=getPackageManager().getLaunchIntentForPackage(id);
                 if(launch==null)throw new ActivityNotFoundException();
                 startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                lastResult="Запрошен запуск "+id;
                 prefs.edit().putString("recent",Rules.history(prefs.getString("recent",""),id)).apply();
             }catch(RuntimeException err){
+                lastResult="Ошибка запуска "+id;
                 android.widget.Toast.makeText(this,"Приложение недоступно",android.widget.Toast.LENGTH_SHORT).show();
             }
         });

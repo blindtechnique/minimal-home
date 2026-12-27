@@ -3,10 +3,10 @@ package tv.minimal.home;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
+
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicInteger;
+
 
 /** Short-lived, LAN-only session. No static file paths, cookies or command execution. */
 final class StudioServer implements Closeable {
@@ -16,10 +16,10 @@ final class StudioServer implements Closeable {
     private final byte[] page;
     private final Set<Socket> clients=Collections.synchronizedSet(new HashSet<>());
     private final ThreadPoolExecutor pool=new ThreadPoolExecutor(0,3,10,TimeUnit.SECONDS,new SynchronousQueue<>());
-    private final AtomicInteger failures=new AtomicInteger();
+    private final StudioAuth auth=new StudioAuth();
     private final long until=System.nanoTime()+TimeUnit.MINUTES.toNanos(15);
     final String host;
-    final String pin=String.format(Locale.ROOT,"%06d",new SecureRandom().nextInt(1000000));
+    final String pin=auth.pin;
     String displayPin(){return pin.substring(0,3)+" "+pin.substring(3);}
     StudioServer(InetAddress addr,int port,byte[] html,Handler api) throws IOException {
         if(!addr.isSiteLocalAddress() && !addr.isLoopbackAddress()) throw new IOException("LAN only");
@@ -29,7 +29,9 @@ final class StudioServer implements Closeable {
         page=html;
         handler=api;
     }
-    boolean active(){return !listener.isClosed() && System.nanoTime()<until && failures.get()<8;}
+    boolean active(){return !listener.isClosed() && System.nanoTime()<until;}
+    long secondsLeft(){return Math.max(0,(until-System.nanoTime())/1000000000L);}
+    int requests(){return clients.size();}
     void start(){
         new Thread(()->{
             try {
@@ -82,13 +84,24 @@ final class StudioServer implements Closeable {
             }
             if(!host.equals(headers.get("host"))||!active()){error(s,403);return;}
             if(first[0].equals("GET")&&first[1].equals("/")){send(s,200,"text/html",page);return;}
-            if(!first[0].equals("POST")||!Arrays.asList("/state","/apply").contains(first[1])){error(s,404);return;}
-            if(!("http://"+host).equals(headers.get("origin"))||!"application/json".equals(headers.get("content-type"))||headers.containsKey("transfer-encoding")){error(s,403);return;}
-            if(!pin.equals(headers.get("x-studio"))){failures.incrementAndGet();error(s,401);return;}
+            if(!first[0].equals("POST")){error(s,404);return;}
             int n=Integer.parseInt(headers.get("content-length"));
-            if(n<0||n>2500000){error(s,413);return;}
+            if(n<0||n>(first[1].equals("/apply")?2500000:4096)){error(s,413);return;}
+            if(n>4096&&!auth.valid(headers.get("x-studio"))){error(s,401);return;}
             byte[] data=new byte[n];new DataInputStream(in).readFully(data);
+            if(!("http://"+host).equals(headers.get("origin"))||!"application/json".equals(headers.get("content-type"))||headers.containsKey("transfer-encoding")){error(s,403);return;}
+            if(!first[0].equals("POST")||!Arrays.asList("/login","/state","/apply","/preview","/diagnostics").contains(first[1])){error(s,404);return;}
+            String credential=headers.get("x-studio");
+            boolean login=first[1].equals("/login");
+            if(!login&&!auth.valid(credential)){error(s,401);return;}
             if(!active())return;
+            if(login){
+                String token=auth.login(s.getInetAddress().getHostAddress(),credential,System.nanoTime()/1000000L);
+                if(token==null){error(s,429);return;}
+                if(token.isEmpty()){error(s,401);return;}
+                send(s,200,"application/json",("\""+token+"\"").getBytes(StandardCharsets.US_ASCII));
+                return;
+            }
             try{
                 String response=handler.run(first[1],new String(data,StandardCharsets.UTF_8));
                 send(s,200,"application/json",response.getBytes(StandardCharsets.UTF_8));

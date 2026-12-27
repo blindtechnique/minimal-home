@@ -103,9 +103,6 @@ public class MainActivity extends Activity {
     GridView grid;
 
     final Map<String, AppEntry> apps = new LinkedHashMap<>();
-    final List<String> wallFiles = new ArrayList<>();
-    int wallIdx = -1;
-
     static class AppEntry {
         String pkg, label;
         ComponentName component;
@@ -127,14 +124,14 @@ public class MainActivity extends Activity {
         JSONObject first=options;
         io.execute(()->{
             Map<String,Drawable> decoded=new LinkedHashMap<>();
+            updater.cleanup();
             try{cleanOldMedia(first);decodeBanners(first,decoded);}catch(Exception ignored){}
             if(!decoded.isEmpty())ui.post(()->{if(!isDestroyed()&&options==first){
                 customBanners.putAll(decoded);buildDock();
             }});
         });
         setContentView(root);
-        loadApps();
-        buildDock();
+        reloadApps();
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_PACKAGE_ADDED);
         f.addAction(Intent.ACTION_PACKAGE_REMOVED);
@@ -144,18 +141,18 @@ public class MainActivity extends Activity {
         IntentFilter screen=new IntentFilter(Intent.ACTION_SCREEN_OFF);
         screen.addAction(Intent.ACTION_SCREEN_ON);
         registerReceiver(wakeEvents,screen);
-        checkBoot();
+
     }
 
     FloatingClock floating;
     volatile boolean visible;
     volatile int wallEpoch;
-    boolean refreshPending, appsDirty;
+    boolean appsDirty;
     final ExecutorService weatherIo = worker();
     TextView forecastView;
-    boolean weatherBusy;
-    String hours = "";
-    final Runnable refreshTick = this::refreshWallsIfStale;
+    final WeatherManager weather=new WeatherManager(this);
+
+    final WallpaperManager walls=new WallpaperManager(this);
 
     @Override
     protected void onStart() {
@@ -163,16 +160,18 @@ public class MainActivity extends Activity {
         floating.hide();
         ui.removeCallbacks(releaseWalls);
         visible = true;
-        if(wakePendingUntil>android.os.SystemClock.elapsedRealtime())scheduleAuto("wake");
+        RemoteService.cancelLaunch=launchCancel;
+        if(wakePendingUntil>android.os.SystemClock.elapsedRealtime())launches.scheduleAuto("wake");
         wakePendingUntil=0;
         if (appsDirty) reloadApps();
-        loadCachedWalls();
-        if (wallA.getDrawable() == null && wallB.getDrawable() == null) showNextWall();
+        if(appsReady)launches.checkBoot();
+        walls.loadCachedWalls();
+        if (wallA.getDrawable() == null && wallB.getDrawable() == null) walls.showNextWall();
         else if (kenBurns != null && kenBurns.isPaused()) kenBurns.resume();
-        ui.postDelayed(wallTick, wallDelay());
-        ui.removeCallbacks(weatherTick);
-        weatherTick.run();
-        refreshWallsIfStale();
+        ui.postDelayed(walls.wallTick, wallDelay());
+        ui.removeCallbacks(weather.weatherTick);
+        weather.weatherTick.run();
+        walls.refreshWallsIfStale();
     }
 
     @Override
@@ -180,6 +179,7 @@ public class MainActivity extends Activity {
         updater.cancel();
         stopStudio();
         visible = false;
+        if(RemoteService.cancelLaunch==launchCancel)RemoteService.cancelLaunch=null;
         wallEpoch++;
         wallA.animate().cancel();
         wallB.animate().cancel();
@@ -188,21 +188,13 @@ public class MainActivity extends Activity {
         front.setAlpha(1f);
         back.setAlpha(0f);
         back.setImageDrawable(null);
-        ui.removeCallbacks(wallTick);
-        ui.removeCallbacks(refreshTick);
+        ui.removeCallbacks(walls.wallTick);
+        ui.removeCallbacks(walls.refreshTick);
         if (kenBurns != null) kenBurns.pause();
         ui.postDelayed(releaseWalls,45000L);
-        wakePendingUntil=0;cancelAuto();if(moveDraft!=null){moveDraft=null;appsDirty=true;}
+        wakePendingUntil=0;launches.cancelAuto();if(moveDraft!=null){moveDraft=null;appsDirty=true;}
         super.onStop();
         if(!isFinishing()&&!isChangingConfigurations())floating.show(options);
-    }
-
-    void reloadApps() {
-        moveDraft=null;revision++;appPictures.clear();
-        appsDirty = false;
-        loadApps();
-        buildDock();
-        if (grid != null) ((BaseAdapter) grid.getAdapter()).notifyDataSetChanged();
     }
 
     @Override
@@ -218,7 +210,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        wakePendingUntil=0;cancelAuto();if(moveDraft!=null){moveDraft=null;buildDock();}
+        wakePendingUntil=0;launches.cancelAuto();if(moveDraft!=null){moveDraft=null;buildDock();}
         // Повторное нажатие «Домой» закрывает список приложений и возвращает фокус в начало дока.
         closeOverlay();
         if (dock.getChildCount() > 0) dock.getChildAt(0).requestFocus();
@@ -418,37 +410,34 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- apps & dock
 
-    void loadApps() {
-        PackageManager pm = getPackageManager();
-        apps.clear();
-        List<ResolveInfo> all = new ArrayList<>();
-        all.addAll(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0));
-        all.addAll(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0));
-        for (ResolveInfo ri : all) {
-            ActivityInfo ai = ri.activityInfo;
-            if (ai.packageName.equals(getPackageName()) || apps.containsKey(ai.packageName)) continue;
-            AppEntry e = new AppEntry();
-            e.pkg = ai.packageName;
-            e.component = new ComponentName(ai.packageName, ai.name);
-            e.label = String.valueOf(ri.loadLabel(pm));
-            e.banner = ai.loadBanner(pm);
-            if (e.banner == null) e.banner = ai.applicationInfo.loadBanner(pm);
-            if(e.banner==null)e.icon = ri.loadIcon(pm);
-            apps.put(e.pkg, e);
-        }
-        List<AppEntry> sorted = new ArrayList<>(apps.values());
-        final Collator c = Collator.getInstance(new Locale("ru"));
-        Collections.sort(sorted, (a, b) -> c.compare(a.label, b.label));
-        apps.clear();
-        for (AppEntry e : sorted) apps.put(e.pkg, e);
-    }
-
     List<String> dockPackages() {
         String saved = prefs.getString("dock", null);
         List<String> list = saved == null ? Arrays.asList(DEFAULT_DOCK) : Arrays.asList(saved.split(","));
         List<String> out = new ArrayList<>();
         for (String p : list) if (!p.isEmpty() && apps.containsKey(p)) out.add(p);
         return out;
+    }
+
+    final AppRepository repository=new AppRepository(this);
+    int appGeneration;
+    boolean appsReady;
+    void reloadApps(){
+        appsDirty=false;
+        int id=++appGeneration;
+        io.execute(()->{
+            Map<String,AppEntry> loaded;
+            try{loaded=repository.loadApps();}
+            catch(RuntimeException failure){ui.post(()->{if(!isDestroyed()){appsDirty=true;toast("Не удалось прочитать список приложений");}});return;}
+            final Map<String,AppEntry> result=loaded;
+            ui.post(()->{
+                if(isDestroyed()||id!=appGeneration)return;
+                moveDraft=null;revision++;previews.clear();
+                apps.clear();apps.putAll(result);
+                buildDock();
+                ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
+                if(!appsReady){appsReady=true;if(visible)launches.checkBoot();}
+            });
+        });
     }
 
     void saveDock(List<String> pkgs) {
@@ -663,71 +652,6 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- wallpapers
 
-    File wallDir() {
-        File d = new File(getFilesDir(), "walls");
-        if (!d.exists()) d.mkdirs();
-        return d;
-    }
-
-    void loadCachedWalls() {
-        wallFiles.clear();
-        File[] files = wallDir().listFiles();
-        if (files == null) return;
-        for (File f : files) if (f.getName().endsWith(".jpg")) wallFiles.add(f.getName());
-        Collections.shuffle(wallFiles);
-    }
-
-    final Runnable wallTick = new Runnable() {
-        @Override
-        public void run() {
-            if(options.optString("photo").isEmpty())showNextWall();
-            ui.postDelayed(this, wallDelay());
-        }
-    };
-
-    void showNextWall() {
-        if (!visible) return;
-        final int version=wallEpoch;
-        int lastAlbum=albumIndex;
-        final String custom=options.optString("photo").isEmpty()?albumPhoto():options.optString("photo");
-        if(lastAlbum>=0&&custom.isEmpty())refreshWallsIfStale();
-        if(!custom.isEmpty()){
-            io.execute(()->{
-                if(!visible||version!=wallEpoch)return;
-                BitmapFactory.Options opts=new BitmapFactory.Options();
-                opts.inPreferredConfig=Bitmap.Config.RGB_565;
-                Bitmap b=BitmapFactory.decodeFile(new File(getFilesDir(),custom).getPath(),opts);
-                if(b!=null)ui.post(()->{if(visible&&version==wallEpoch)crossfade(b,"");});
-            });
-            return;
-        }
-        if(wallFiles.isEmpty())return;
-        wallIdx = (wallIdx + 1) % wallFiles.size();
-        if(wallFiles.size()>1&&wallFiles.get(wallIdx).equals(previousWall))wallIdx=(wallIdx+1)%wallFiles.size();
-        final String name = wallFiles.get(wallIdx);
-        previousWall=name;
-        final int w = getResources().getDisplayMetrics().widthPixels;
-        io.execute(() -> {
-            if (!visible) return;
-            File f = new File(wallDir(), name);
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(f.getPath(), o);
-            o.inSampleSize = 1;
-            while (o.outWidth / (o.inSampleSize * 2) >= w) o.inSampleSize *= 2;
-            o.inJustDecodeBounds = false;
-            o.inPreferredConfig=Bitmap.Config.RGB_565;
-            if (!visible) return;
-            final Bitmap bmp = BitmapFactory.decodeFile(f.getPath(), o);
-            if (bmp == null) {
-                f.delete();
-                return;
-            }
-            final String credit = prefs.getString("credit_" + name, "");
-            ui.post(() -> { if (visible && version==wallEpoch) crossfade(bmp, credit); });
-        });
-    }
-
     void crossfade(Bitmap bmp, String credit) {
         final ImageView in = aOnTop ? wallB : wallA;
         final ImageView out = aOnTop ? wallA : wallB;
@@ -768,75 +692,6 @@ public class MainActivity extends Activity {
         kenBurns.start();
     }
 
-    void refreshWallsIfStale() {
-        if (!visible || refreshPending || !options.optString("photo").isEmpty()) return;
-        ui.removeCallbacks(refreshTick);
-        if(options.optBoolean("useAlbum")&&albumIndex>=0)return;
-        long age = System.currentTimeMillis() - prefs.getLong("walls_fetched", 0);
-        if (age >= 0 && age < WALL_REFRESH_MS && !wallFiles.isEmpty()) {
-            ui.postDelayed(refreshTick, WALL_REFRESH_MS - age);
-            return;
-        }
-        refreshPending = true;
-        final int epoch = wallEpoch;
-        downloads.execute(() -> {
-            boolean complete = true;
-            Set<String> seen = new HashSet<>();
-            for (int idx : new int[]{0, 7}) {
-                if (!visible || epoch != wallEpoch) { complete = false; break; }
-                try {
-                    JSONObject j = new JSONObject(new String(download(
-                            "https://www.bing.com/HPImageArchive.aspx?format=js&n=8&mkt=ru-RU&idx=" + idx, epoch), "UTF-8"));
-                    JSONArray imgs = j.getJSONArray("images");
-                    for (int i = 0; i < imgs.length(); i++) {
-                        if (!visible || epoch != wallEpoch) { complete = false; break; }
-                        JSONObject im = imgs.getJSONObject(i);
-                        String base = im.getString("urlbase");
-                        String credit = im.optString("copyright", "");
-                        if (!seen.add(base) || NOT_NATURE.matcher(credit).find()) continue;
-                        String name = base.replaceAll("[^A-Za-z0-9_]", "_") + ".jpg";
-                        File f = new File(wallDir(), name);
-                        if (!f.exists()) {
-                            byte[] data = download("https://www.bing.com" + base + "_1920x1080.jpg",epoch);
-                            if (!visible || epoch != wallEpoch) { complete = false; break; }
-                            BitmapFactory.Options bounds = new BitmapFactory.Options();
-                            bounds.inJustDecodeBounds = true;
-                            BitmapFactory.decodeByteArray(data,0,data.length,bounds);
-                            if (bounds.outWidth < 1 || bounds.outHeight < 1 || bounds.outWidth > 4096 ||
-                                    bounds.outHeight > 2160) { complete = false; continue; }
-                            File tmp = new File(wallDir(), name + ".part");
-                            try (FileOutputStream fo = new FileOutputStream(tmp)) {
-                                fo.write(data);
-                            }
-                            if (!tmp.renameTo(f)) { tmp.delete(); complete = false; continue; }
-                        }
-                        prefs.edit().putString("credit_" + name, credit).apply();
-                    }
-                } catch (Exception ignored) {
-                    complete = false;
-                }
-            }
-            trimWalls();
-            final boolean success = complete;
-            ui.post(() -> {
-                refreshPending = false;
-                if (epoch != wallEpoch) { if (visible) refreshWallsIfStale(); return; }
-                if (success) prefs.edit().putLong("walls_fetched", System.currentTimeMillis()).apply();
-                if (!visible) return;
-                loadCachedWalls();
-                if (wallA.getDrawable() == null && wallB.getDrawable() == null) showNextWall();
-                ui.postDelayed(refreshTick, success && !wallFiles.isEmpty() ? WALL_REFRESH_MS : 15 * 60_000L);
-            });
-        });
-    }
-
-    void trimWalls() {
-        File[] files = wallDir().listFiles((d, n) -> n.endsWith(".jpg"));
-        if (files == null || files.length <= MAX_WALLS) return;
-        Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
-        for (int i = 0; i < files.length - MAX_WALLS; i++) files[i].delete();
-    }
-
     // ---------------------------------------------------------------- weather
 
     void renderWeather() {
@@ -852,135 +707,7 @@ public class MainActivity extends Activity {
             line=line.substring(sep+2).trim();
         }else weatherView.setCompoundDrawables(null,null,null,null);
         weatherView.setText(line + (old && updated > 0 ? "  ·  данные устарели" : ""));
-        forecastView.setText(old ? "" : Forecast.format(prefs.getString("hours",""),System.currentTimeMillis()));
-    }
-
-    final Runnable weatherTick = new Runnable() {
-        @Override public void run() {
-            if (isDestroyed() || weatherBusy) return;
-            renderWeather();
-            long wait = Forecast.delay(prefs.getLong("weatherTime",0),System.currentTimeMillis(),weatherDelay());
-            if (wait > 0) { ui.postDelayed(this,wait); return; }
-            weatherBusy = true;
-            final JSONObject current=options;
-            weatherIo.execute(() -> {
-                hours = "";
-                String line = fetchWeather(current);
-                String hourly=hours;
-                ui.post(() -> {
-                    if (isDestroyed()) return;
-                    weatherBusy = false;
-                    if(current!=options){weatherTick.run();return;}
-                    if(line!=null)prefs.edit().putString("weather",line).putString("hours",hourly)
-                        .putLong("weatherTime",System.currentTimeMillis()).apply();
-                    renderWeather();
-                    ui.postDelayed(this,line == null ? 5 * 60000L : weatherDelay());
-                });
-            });
-        }
-    };
-
-    void forecast(JSONArray series) {
-        StringBuilder result = new StringBuilder();
-        try {
-            for (int i=0; i<Math.min(series.length(),8); i++) {
-                JSONObject row = series.getJSONObject(i);
-                long when = java.time.Instant.parse(row.getString("time")).toEpochMilli();
-                long temp = Math.round(row.getJSONObject("data").getJSONObject("instant")
-                        .getJSONObject("details").getDouble("air_temperature"));
-                result.append(when).append(':').append(temp).append(',');
-            }
-        } catch (Exception ignored) {}
-        hours = result.toString();
-    }
-
-    String fetchWeather(JSONObject current) {
-        double lat=current.optDouble("lat",LAT),lon=current.optDouble("lon",LON);
-        String source=current.optString("source","auto");
-        if(!source.equals("open"))
-        try { // met.no — доступен без ключа и отвечает из России
-            JSONArray series = new JSONObject(httpGet(String.format(Locale.US,
-                    "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=%.4f&lon=%.4f", lat, lon)))
-                    .getJSONObject("properties").getJSONArray("timeseries");
-            JSONObject now = series.getJSONObject(0).getJSONObject("data");
-            double t = now.getJSONObject("instant").getJSONObject("details").getDouble("air_temperature");
-            String sym = now.getJSONObject("next_1_hours").getJSONObject("summary").getString("symbol_code");
-            forecast(series);
-            return formatWeather(t, metno(sym));
-        } catch (Exception ignored) {
-        }
-        if(!source.equals("met"))try {
-            JSONObject result = new JSONObject(httpGet(String.format(Locale.US,
-                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
-                    + "&current=temperature_2m,weather_code,is_day&hourly=temperature_2m&forecast_days=2&timeformat=unixtime&timezone=Europe%%2FMoscow",lat,lon)));
-            JSONObject c=result.getJSONObject("current");
-            JSONObject h=result.optJSONObject("hourly");
-            if(h!=null){
-                JSONArray times=h.getJSONArray("time"),temps=h.getJSONArray("temperature_2m");
-                StringBuilder buf=new StringBuilder();
-                for(int i=0;i<times.length();i++)buf.append(times.getLong(i)*1000L).append(':').append(Math.round(temps.getDouble(i))).append(',');
-                hours=buf.toString();
-            }
-            return formatWeather(c.getDouble("temperature_2m"), wmo(c.getInt("weather_code"), c.optInt("is_day", 1) == 1));
-        }catch(Exception ignored){}
-        if(!source.equals("auto")||lat!=LAT||lon!=LON)return null;
-        try { // запасной источник
-            JSONObject c = new JSONObject(httpGet("https://wttr.in/Moscow,Russia?format=j1"))
-                    .getJSONArray("current_condition").getJSONObject(0);
-            return formatWeather(c.getDouble("temp_C"), wwo(c.getInt("weatherCode")));
-        } catch (Exception ignored) {
-        }
-        return null;
-    }
-
-    String formatWeather(double t, String[] cond) {
-        long r = Math.round(t);
-        String temp = (r > 0 ? "+" : "") + r + "°";
-        return cond[0] + "  " + temp + "   " + options.optString("city",CITY) + (cond[1].isEmpty() ? "" : " · " + cond[1]);
-    }
-
-    /** Символы met.no (clearsky_day, lightrain, …) → {значок, описание}. */
-    static String[] metno(String s) {
-        boolean night = s.endsWith("_night") || s.endsWith("_polartwilight");
-        if (s.contains("thunder")) return new String[]{"⛈", "Гроза"};
-        if (s.contains("sleet")) return new String[]{"🌨", "Мокрый снег"};
-        if (s.contains("snow")) return new String[]{"🌨", "Снег"};
-        if (s.contains("rainshowers")) return new String[]{"🌦", "Ливень"};
-        if (s.contains("rain")) return new String[]{"🌧", s.startsWith("light") ? "Небольшой дождь" : "Дождь"};
-        if (s.startsWith("fog")) return new String[]{"🌫", "Туман"};
-        if (s.startsWith("clearsky")) return new String[]{night ? "🌙" : "☀️", "Ясно"};
-        if (s.startsWith("fair")) return new String[]{night ? "🌙" : "🌤", "Малооблачно"};
-        if (s.startsWith("partlycloudy")) return new String[]{"⛅", "Переменная облачность"};
-        if (s.startsWith("cloudy")) return new String[]{"☁️", "Пасмурно"};
-        return new String[]{"🌡", ""};
-    }
-
-    /** Коды WMO (Open-Meteo) → {значок, описание}. */
-    static String[] wmo(int code, boolean day) {
-        if (code == 0) return new String[]{day ? "☀️" : "🌙", "Ясно"};
-        if (code == 1) return new String[]{day ? "🌤" : "🌙", "Малооблачно"};
-        if (code == 2) return new String[]{"⛅", "Переменная облачность"};
-        if (code == 3) return new String[]{"☁️", "Пасмурно"};
-        if (code == 45 || code == 48) return new String[]{"🌫", "Туман"};
-        if (code >= 51 && code <= 57) return new String[]{"🌦", "Морось"};
-        if (code >= 61 && code <= 67) return new String[]{"🌧", "Дождь"};
-        if (code >= 71 && code <= 77) return new String[]{"🌨", "Снег"};
-        if (code >= 80 && code <= 82) return new String[]{"🌧", "Ливень"};
-        if (code == 85 || code == 86) return new String[]{"🌨", "Снегопад"};
-        if (code >= 95) return new String[]{"⛈", "Гроза"};
-        return new String[]{"🌡", ""};
-    }
-
-    /** Коды WWO (wttr.in) → {значок, описание}. */
-    static String[] wwo(int c) {
-        if (c == 113) return new String[]{"☀️", "Ясно"};
-        if (c == 116) return new String[]{"⛅", "Переменная облачность"};
-        if (c == 119 || c == 122) return new String[]{"☁️", "Пасмурно"};
-        if (c == 143 || c == 248 || c == 260) return new String[]{"🌫", "Туман"};
-        if (c == 200 || (c >= 386 && c <= 395)) return new String[]{"⛈", "Гроза"};
-        if (c == 179 || c == 227 || c == 230 || (c >= 320 && c <= 338) || (c >= 362 && c <= 377))
-            return new String[]{"🌨", "Снег"};
-        return new String[]{"🌧", "Дождь"};
+        forecastView.setText(old ? "" : Forecast.format(prefs.getString("hours",""),System.currentTimeMillis(),weather.zone()));
     }
 
     // ---------------------------------------------------------------- http
@@ -1038,7 +765,7 @@ public class MainActivity extends Activity {
     View shadeLeft, shadeBottom;
     Bitmap glassSample;
     final Map<String,Drawable> customBanners = new LinkedHashMap<>();
-    final Map<String,String> appPictures = new LinkedHashMap<>();
+    final StudioController previews=new StudioController(this);
     final ExecutorService downloads = worker();
 
     void restoreOptions(){
@@ -1057,10 +784,11 @@ public class MainActivity extends Activity {
         studio=null;
         if(old!=null)old.close();
         if(pairing!=null){pairing.dismiss();pairing=null;}
-        appPictures.clear();
+        previews.clear();
     }
 
     void studioDialog(){
+        if(!appsReady){toast("Список приложений ещё загружается");return;}
         if(studio!=null&&studio.active()){
             new android.app.AlertDialog.Builder(this).setTitle("Веб-доступ активен")
                 .setMessage("http://"+studio.host+"\nКод "+studio.displayPin())
@@ -1085,29 +813,7 @@ public class MainActivity extends Activity {
                 while((count=input.read(buf))!=-1)page.write(buf,0,count);
             }
             final StudioServer[] session=new StudioServer[1];
-            studio=session[0]=new StudioServer(addr,8787,page.toByteArray(),(route,body)->{
-                JSONObject input=new JSONObject(body);
-                JSONObject clean=null;
-                Map<String,Drawable> banners=new LinkedHashMap<>();
-                if(route.equals("/apply")){
-                    Set<String> installed=onUi(()->new HashSet<>(apps.keySet()));
-                    clean=StudioOptions.clean(input.getJSONObject("config"),installed,MainActivity::checkImage);
-                    storeMedia(clean);
-                    decodeBanners(clean,banners);
-                }
-                final JSONObject cfg=clean;
-                JSONObject snapshot=onUi(()->{
-                    if(studio!=session[0]||!studio.active()||!visible||isDestroyed())throw new IllegalStateException();
-                    if(cfg!=null){
-                        if(input.getInt("revision")!=revision)throw new java.util.ConcurrentModificationException();
-                        applyStudio(cfg,banners);
-                    }
-                    if(pairing!=null){pairing.dismiss();pairing=null;}
-                    return snapshot();
-                });
-                expandMedia(snapshot.getJSONObject("config"));
-                return snapshot.toString();
-            });
+            studio=session[0]=new StudioServer(addr,8787,page.toByteArray(),(route,body)->previews.handle(session[0],route,body));
             studio.start();
             ui.postDelayed(expiry,900000L);
             pairing=new android.app.AlertDialog.Builder(this).setTitle("Minimal Home · Веб-доступ")
@@ -1229,32 +935,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    String jpegPreview(Bitmap b){
-        ByteArrayOutputStream out=new ByteArrayOutputStream();
-        b.compress(Bitmap.CompressFormat.JPEG,78,out);
-        return "data:image/jpeg;base64,"+android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP);
-    }
-    String previewIcon(AppEntry e){
-        if(appPictures.containsKey(e.pkg))return appPictures.get(e.pkg);
-        Drawable icon=e.banner!=null?e.banner:e.icon;
-        if(icon==null)return "";
-        Bitmap bmp=Bitmap.createBitmap(160,90,Bitmap.Config.ARGB_8888);
-        Canvas canvas=new Canvas(bmp);
-        canvas.drawColor(0xff223533);
-        android.graphics.Rect old=icon.copyBounds();
-        try{
-            if(e.banner!=null)icon.setBounds(0,0,160,90);else icon.setBounds(46,11,114,79);
-            icon.draw(canvas);
-            String encoded=jpegPreview(bmp);
-            appPictures.put(e.pkg,encoded);
-            return encoded;
-        }catch(Exception ignored){return "";}
-        finally{icon.setBounds(old);bmp.recycle();}
-    }
-
     JSONObject snapshot()throws Exception{
         JSONObject list=new JSONObject();
-        for(AppEntry e:apps.values())list.put(e.pkg,new JSONObject().put("name",e.label).put("img",previewIcon(e)));
+        for(AppEntry e:apps.values())list.put(e.pkg,new JSONObject().put("name",e.label).put("img",""));
         JSONObject config=new JSONObject();
         java.util.Iterator<String> keys=options.keys();
         while(keys.hasNext()){
@@ -1267,21 +950,13 @@ public class MainActivity extends Activity {
             else config.put(k,options.get(k));
         }
         config.put("dock",new JSONArray(dockPackages()));
-        String bg="";
-        if(config.optString("photo").isEmpty()){
-            Drawable wall=(aOnTop?wallA:wallB).getDrawable();
-            if(wall instanceof android.graphics.drawable.BitmapDrawable){
-                Bitmap photo=((android.graphics.drawable.BitmapDrawable)wall).getBitmap();
-                bg=jpegPreview(Bitmap.createScaledBitmap(photo,768,432,true));
-            }
-        }
         long time=prefs.getLong("weatherTime",0);
-        JSONObject diag=new JSONObject().put("Версия","2.3.3 Studio").put("Android",android.os.Build.VERSION.RELEASE)
-           .put("Память процесса",android.os.Debug.getPss()/1024+" МБ PSS")
-           .put("Служба кнопок",RemoteService.connected?"Подключена":"Отключена").put("Последняя кнопка",RemoteService.lastButton).put("Разрешение часов",android.provider.Settings.canDrawOverlays(this)?"Есть":"Нет").put("Фото Bing",wallFiles.size()).put("Приложения",apps.size())
+        JSONObject diag=new JSONObject().put("Версия","2.5.0 Studio").put("Android",android.os.Build.VERSION.RELEASE)
+
+           .put("Служба кнопок",RemoteService.connected?"Подключена":"Отключена").put("Последняя кнопка",RemoteService.lastButton).put("Разрешение часов",android.provider.Settings.canDrawOverlays(this)?"Есть":"Нет").put("Фото Bing",walls.wallFiles.size()).put("Приложения",apps.size())
            .put("Погода",time==0?"Нет данных":new java.text.SimpleDateFormat("dd.MM HH:mm",Locale.ROOT).format(new java.util.Date(time)));
         return new JSONObject().put("model",android.os.Build.MODEL).put("revision",revision).put("config",config)
-            .put("apps",list).put("background",bg).put("credit",creditView.getText().toString()).put("diag",diag);
+            .put("apps",list).put("background","").put("credit",creditView.getText().toString()).put("diag",diag);
     }
 
     long wallDelay(){return 1000L*options.optInt("period",90);}
@@ -1337,7 +1012,8 @@ public class MainActivity extends Activity {
         for(int i=0;i<selected.length();i++)names.add(selected.getString(i));
         String packages=android.text.TextUtils.join(",",names);
         SharedPreferences.Editor change=prefs.edit().putString("studio",next.toString()).putString("dock",packages);
-        if(location)change.remove("weather").remove("weatherTime").remove("hours");
+        if(location)change.remove("cityZone").remove("weatherSource").remove("weather").remove("weatherTime").remove("hours");
+
         change.apply();
         moveDraft=null;options=next;
         revision++;
@@ -1345,33 +1021,31 @@ public class MainActivity extends Activity {
         style();
         buildDock();
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
-        ui.removeCallbacks(weatherTick);
+        ui.removeCallbacks(weather.weatherTick);
         renderWeather();
-        weatherTick.run();
-        ui.removeCallbacks(wallTick);
-        ui.removeCallbacks(refreshTick);
+        weather.weatherTick.run();
+        ui.removeCallbacks(walls.wallTick);
+        ui.removeCallbacks(walls.refreshTick);
         wallEpoch++;
         if(kenBurns!=null)kenBurns.cancel();
         if(!old.optString("photo").equals(next.optString("photo"))||next.optBoolean("useAlbum")!=old.optBoolean("useAlbum")
                 || next.optBoolean("onlyStars")!=old.optBoolean("onlyStars")
                 || !old.optString("album","[]").equals(next.optString("album","[]"))){
-            albumIndex=-1;
+            walls.albumIndex=-1;
             wallA.animate().cancel();wallB.animate().cancel();
             wallA.setImageDrawable(null);wallB.setImageDrawable(null);
             glassSample=null;glass();
             creditView.setVisibility(View.GONE);
-            showNextWall();
+            walls.showNextWall();
         }else{
             ImageView front=aOnTop?wallA:wallB;
-            if(front.getDrawable()==null)showNextWall();else animateWall(front);
+            if(front.getDrawable()==null)walls.showNextWall();else animateWall(front);
         }
-        ui.postDelayed(wallTick,wallDelay());
-        refreshWallsIfStale();
+        ui.postDelayed(walls.wallTick,wallDelay());
+        walls.refreshWallsIfStale();
     }
 
 
-    private int albumIndex=-1;
-    private String previousWall="";
     private List<String> moveDraft;
     private int moveIndex;
     private boolean screenWasOff;
@@ -1379,41 +1053,21 @@ public class MainActivity extends Activity {
     private final BroadcastReceiver wakeEvents=new BroadcastReceiver(){
         @Override public void onReceive(Context ctx,Intent i){
             if(Intent.ACTION_SCREEN_OFF.equals(i.getAction())){
-                screenWasOff=true;floating.hide();cancelAuto();
+                screenWasOff=true;floating.hide();launches.cancelAuto();
             }else if(screenWasOff){
                 screenWasOff=false;
-                if(visible) scheduleAuto("wake");
+                if(visible) launches.scheduleAuto("wake");
                 else {wakePendingUntil=android.os.SystemClock.elapsedRealtime()+1800L;floating.show(options);}
             }
         }
     };
-    void cancelAuto(){ui.removeCallbacks(autoRun);}
-    private String pendingApp="";
-    final Runnable autoRun=()->{
-        if(!visible||!hasWindowFocus()||studio!=null||overlay.getVisibility()==View.VISIBLE)return;
-        AppEntry e=apps.get(pendingApp);
-        if(e!=null)launch(e);
-    };
-    void scheduleAuto(String key){
-        cancelAuto();
-        String last=prefs.getString("recent","").split(",")[0];
-        pendingApp=Rules.target(options.optString(key),last,apps.keySet());
-        if(!pendingApp.isEmpty()){
-            toast("Через 4 секунды откроется "+appName(apps.get(pendingApp))+". Любая кнопка отменяет запуск");
-            ui.postDelayed(autoRun,4000);
-        }
-    }
-    void checkBoot(){
-        int now=android.provider.Settings.Global.getInt(getContentResolver(),"boot_count",-1);
-        int last=prefs.getInt("bootSeen",-1);
-        if(now>=0)prefs.edit().putInt("bootSeen",now).apply();
-        if(Rules.newBoot(now,last))scheduleAuto("boot");
-    }
+    final LaunchController launches=new LaunchController(this);
+    final Runnable launchCancel=launches::cancelAuto;
     void toast(String msg){android.widget.Toast.makeText(this,msg,android.widget.Toast.LENGTH_SHORT).show();}
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         int k=event.getKeyCode();
         boolean down=event.getAction()==KeyEvent.ACTION_DOWN;
-        if(down)cancelAuto();
+        if(down)launches.cancelAuto();
         if(overlay.getVisibility()==View.VISIBLE){
             if(k==KeyEvent.KEYCODE_MENU){
                 if(down&&event.getRepeatCount()==0)closeOverlay();
@@ -1500,7 +1154,7 @@ public class MainActivity extends Activity {
         String[] rows={"Следующее фото","Приближение","Горизонтальное движение","Адаптивное затемнение","Подпись фото","Недавние приложения","Прогноз","Часы","Отключить 6 нижних кнопок","Веб-доступ","Служба кнопок пульта","Часы поверх приложений"+(options.optBoolean("floatOn")?"   ✓":""),"Проверить обновления"};
         for(int i=0;i<toggles.length;i++)rows[i+1]+=(options.optBoolean(toggles[i],i>=4&&i<7)?"   ✓":"");
         new android.app.AlertDialog.Builder(this).setTitle("Minimal Home").setItems(rows,(dlg,k)->{
-            if(k==0){if(options.optString("photo").isEmpty())showNextWall();else toast("Сейчас закреплена фотография");return;}
+            if(k==0){if(options.optString("photo").isEmpty())walls.showNextWall();else toast("Сейчас закреплена фотография");return;}
             if(k==9){studioDialog();return;}
             if(k==12){updater.check();return;}
             if(k==11){
@@ -1525,20 +1179,6 @@ public class MainActivity extends Activity {
         }).show();
     }
 
-    String albumPhoto(){
-        if(!options.optBoolean("useAlbum"))return "";
-        JSONArray list=options.optJSONArray("album");
-        if(list==null)return "";
-        List<Integer> choices=new ArrayList<>();
-        int hour=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        for(int i=0;i<list.length();i++){
-            JSONObject row=list.optJSONObject(i);
-            if(row==null||row.optBoolean("skip")||options.optBoolean("onlyStars")&&!row.optBoolean("star"))continue;
-            if(Rules.active(row.optString("period","all"),hour)&&new File(getFilesDir(),row.optString("src")).isFile())choices.add(i);
-        }
-        albumIndex=Rules.next(albumIndex,choices);
-        return albumIndex<0?"":list.optJSONObject(albumIndex).optString("src");
-    }
     void contrast(Bitmap b){
         if(!options.optBoolean("adaptive"))return;
         int left=0,bottom=0,right=0;

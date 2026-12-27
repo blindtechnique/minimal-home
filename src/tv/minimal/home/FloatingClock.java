@@ -16,6 +16,7 @@ final class FloatingClock {
     private final WindowManager wm;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private TextView view;
+    boolean shown(){return view!=null && view.isAttachedToWindow();}
     private WindowManager.LayoutParams lp;
     private JSONObject cfg;
     private final Runnable tick=this::update;

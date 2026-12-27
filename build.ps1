@@ -1,11 +1,12 @@
 # Сборка Minimal Home без Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
-$ErrorActionPreference = 'Continue'   # stderr инструментов — не ошибка; коды выхода проверяет Check
+$ErrorActionPreference = 'Stop'
 $here  = $PSScriptRoot
 $bt = "$env:ANDROID_HOME\build-tools\34.0.0"
 $jar = "$env:ANDROID_HOME\platforms\android-34\android.jar"
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 $out = Join-Path $here 'build'
 $out = Join-Path $out ([guid]::NewGuid().ToString())
+try {
 New-Item -ItemType Directory -Force "$out\classes", "$out\gen", "$out\dex" | Out-Null
 
 function Check($what) { if ($LASTEXITCODE -ne 0) { throw "$what failed ($LASTEXITCODE)" } }
@@ -52,6 +53,20 @@ $zip.Dispose()
 & "$bt\zipalign.exe" -f -p 4 "$out\base.apk" "$out\aligned.apk"; Check 'zipalign'
 
 if (!$env:MH_KEYSTORE) { throw 'Set MH_KEYSTORE to your own signing keystore path' }
-& "$bt\apksigner.bat" sign --ks $env:MH_KEYSTORE --ks-pass env:MH_PASSWORD --out "$here\MinimalHome.apk" "$out\aligned.apk"; Check 'sign'
-& "$bt\apksigner.bat" verify --print-certs "$here\MinimalHome.apk"; Check 'verify'
+& "$bt\apksigner.bat" sign --ks $env:MH_KEYSTORE --ks-pass env:MH_PASSWORD --out "$out\verified.apk" "$out\aligned.apk"; Check 'sign'
+& "$bt\apksigner.bat" verify --print-certs "$out\verified.apk"; Check 'verify'
 
+
+$destination=Join-Path $here 'MinimalHome.apk'
+if(Test-Path -LiteralPath $destination){
+    [IO.File]::Replace("$out\verified.apk",$destination,"$out\previous.apk")
+}else{
+    [IO.File]::Move("$out\verified.apk",$destination)
+}
+} finally {
+    $base=[IO.Path]::GetFullPath((Join-Path $here 'build'))
+    $dir=[IO.Path]::GetFullPath($out)
+    if([IO.Path]::GetDirectoryName($dir) -eq $base -and [IO.Path]::GetFileName($dir) -match '^[0-9a-f-]{36}$' -and (Test-Path -LiteralPath $dir)){
+        Remove-Item -LiteralPath $dir -Recurse -Force
+    }
+}
