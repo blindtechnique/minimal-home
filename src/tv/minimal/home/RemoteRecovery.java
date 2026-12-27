@@ -11,7 +11,13 @@ final class RemoteRecovery implements Runnable {
     private final MainActivity home;
     private static final String CHECKED="remoteCheckedUpdate";
     private long update;
-    private boolean retry;
+    private boolean retry, deferred;
+
+    void available(){
+        if(!deferred)return;
+        deferred=false;
+        home.ui.postDelayed(this,250);
+    }
     private AlertDialog prompt;
 
     RemoteRecovery(MainActivity home){this.home=home;}
@@ -38,6 +44,7 @@ final class RemoteRecovery implements Runnable {
     }
 
     void pause(){
+        deferred=false;
         home.ui.removeCallbacks(this);
         if(prompt!=null){prompt.dismiss();prompt=null;}
     }
@@ -47,7 +54,10 @@ final class RemoteRecovery implements Runnable {
     @Override public void run(){
         if(!home.visible||home.isFinishing()||home.isDestroyed())return;
         if(!assigned()||RemoteService.connected){done();return;}
-        if(!home.hasWindowFocus()||home.studio!=null||home.overlay.getVisibility()==android.view.View.VISIBLE)return;
+        if(!home.hasWindowFocus()||home.studio!=null||home.overlay.getVisibility()==android.view.View.VISIBLE){
+            deferred=true;
+            return;
+        }
         if(!retry){retry=true;home.ui.postDelayed(this,2500);return;}
         prompt=new AlertDialog.Builder(home).setTitle("Проверьте кнопки пульта")
             .setMessage("После обновления служба кнопок не подключена. Назначения сохранены. Включите «Minimal Home · Кнопки пульта» в специальных возможностях. Если Android блокирует включение, откройте «О приложении» и разрешите доступ к ограниченным настройкам, если такой пункт есть.")

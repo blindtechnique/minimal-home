@@ -201,6 +201,11 @@ public class MainActivity extends Activity {
     }
 
     final RemoteRecovery remoteRecovery=new RemoteRecovery(this);
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused)remoteRecovery.available();
+    }
+
     @Override protected void onPause(){
         if(dock.getFocusedChild()!=null)savedDockIndex=dock.indexOfChild(dock.getFocusedChild());
         remoteRecovery.pause();
@@ -384,7 +389,7 @@ public class MainActivity extends Activity {
     }
 
     /** Плитка приложения 16:9: баннер, а если его нет — иконка на тёмной подложке. */
-    View appTile(AppEntry e, int w, int h) {
+    View appTile(AppEntry e, int w, int h, boolean inGrid) {
         FrameLayout tile = new FrameLayout(this);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF2B2D31);
@@ -393,7 +398,7 @@ public class MainActivity extends Activity {
         ImageView img = new ImageView(this);
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         tile.addView(img,new FrameLayout.LayoutParams(-1,-1));
-        art.bind(img,e);
+        art.bind(img,e,inGrid);
         roundClip(tile, dp(12));
         tile.setLayoutParams(new ViewGroup.LayoutParams(w, h));
         return tile;
@@ -456,7 +461,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < pkgs.size(); i++) {
             final AppEntry e = apps.get(pkgs.get(i));
             final int index = i;
-            View tile = appTile(e, dp(tileWidth()), dp(tileWidth()*9f/16));
+            View tile = appTile(e, dp(tileWidth()), dp(tileWidth()*9f/16),false);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(tileWidth()), dp(tileWidth()*9f/16));
             lp.setMargins(dp(8), 0, dp(8), 0);
             tile.setFocusable(true);
@@ -572,7 +577,7 @@ public class MainActivity extends Activity {
                 cell.setOrientation(LinearLayout.VERTICAL);
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
                 cell.setClipChildren(false);
-                View tile = appTile(e, dp(124), dp(70));
+                View tile = appTile(e, dp(124), dp(70),true);
                 cell.addView(tile, new LinearLayout.LayoutParams(dp(124), dp(70)));
                 TextView name = text(12, Typeface.NORMAL, 0xCC);
                 name.setText((favorites.contains(e.pkg) ? "★ " : "") + appName(e));
@@ -623,6 +628,7 @@ public class MainActivity extends Activity {
         // GridView holds recycled ImageViews even when its parent is hidden.
         grid.getOnItemSelectedListener().onNothingSelected(grid);
         grid.setAdapter(grid.getAdapter());
+        art.cancelGrid();
     }
     void focusOverlay(){
         if(overlay.getVisibility()!=View.VISIBLE)return;
@@ -653,6 +659,7 @@ public class MainActivity extends Activity {
         overlay.animate().cancel();
         overlay.setVisibility(View.GONE);
         resetGrid();
+        remoteRecovery.available();
         dockScroller.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         dockScroller.setVisibility(View.VISIBLE);
         focusLabel.setVisibility(options.optBoolean("caption",true)?View.VISIBLE:View.INVISIBLE);
@@ -805,7 +812,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(expiry);
         StudioServer old=studio;
         studio=null;
-        if(old!=null)old.close();
+        if(old!=null){old.close();remoteRecovery.available();}
         if(pairing!=null){pairing.dismiss();pairing=null;}
         previews.clear();
     }
@@ -965,7 +972,7 @@ public class MainActivity extends Activity {
         }
         config.put("dock",new JSONArray(dockPackages()));
         long time=prefs.getLong("weatherTime",0);
-        JSONObject diag=new JSONObject().put("Версия","2.5.2 Studio").put("Android",android.os.Build.VERSION.RELEASE)
+        JSONObject diag=new JSONObject().put("Версия","2.5.3 Studio").put("Android",android.os.Build.VERSION.RELEASE)
 
            .put("Служба кнопок",RemoteService.connected?"Подключена":"Отключена").put("Последняя кнопка",RemoteService.lastButton).put("Разрешение часов",android.provider.Settings.canDrawOverlays(this)?"Есть":"Нет").put("Фото Bing",walls.wallFiles.size()).put("Приложения",apps.size())
            .put("Погода",time==0?"Нет данных":new java.text.SimpleDateFormat("dd.MM HH:mm",Locale.ROOT).format(new java.util.Date(time)));

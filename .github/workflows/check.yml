@@ -12,7 +12,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7.0.1
         with:
-          ref: 8b4525ab44af9b56e328e339f3d865fb43b43038
+          ref: ba6b6a748469099b0710739f04f0faea69213fa9
           path: reference
           persist-credentials: false
       - uses: actions/setup-java@v6.3.0
@@ -82,3 +82,6 @@ jobs:
           target: default
           disable-animations: true
           script: bash tests/lifecycle.sh
+
+      - name: Compare Android 14 PSS
+        run: python3 tests/compare_pss.py /tmp/baseline /tmp/candidate | tee -a "$GITHUB_STEP_SUMMARY"

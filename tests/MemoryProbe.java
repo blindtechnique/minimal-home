@@ -104,6 +104,29 @@ public class MemoryProbe extends Instrumentation {
             if(candidate && restored!=focus)throw new AssertionError("dock focus lost: "+restored);
             runOnMainSync(home::openOverlay);waitForIdleSync();Thread.sleep(500);
             if(!home.onUi(()->home.grid.getChildCount()>0))throw new AssertionError("grid restore");
+            if(candidate){
+                // Simulate a configured remote after the baseline -> candidate update.
+                home.onUi(()->{
+                    home.options.put("blockAll",true);
+                    home.remoteRecovery.resume();
+                    return true;
+                });
+                Thread.sleep(3000);
+                if(!home.onUi(()->home.hasWindowFocus()))throw new AssertionError("prompt over grid");
+                runOnMainSync(home::closeOverlay);
+                java.lang.reflect.Field field=RemoteRecovery.class.getDeclaredField("prompt");
+                field.setAccessible(true);
+                boolean shown=false;
+                for(int n=0;n<60&&!shown;n++){
+                    Thread.sleep(100);
+                    shown=home.onUi(()->{
+                        AlertDialog dialog=(AlertDialog)field.get(home.remoteRecovery);
+                        return dialog!=null && dialog.isShowing();
+                    });
+                }
+                if(!shown)throw new AssertionError("missing deferred remote prompt");
+                out.putString("remote","PASS");
+            }
             out.putString("ram","PASS tiles="+count+" frontKiB="+front+" bg13KiB="+shortBg+
                 " bg52KiB="+longBg+" retainedViews="+retained);
             finish(Activity.RESULT_OK,out);

@@ -20,6 +20,8 @@ sleep 2
 start
 tv shell am force-stop tv.minimal.home
 start
+# Remove only the emulator smoke build before installing the older reference.
+tv uninstall tv.minimal.home
 for variant in baseline candidate; do
   tv install -r "$variant.apk"
   tv shell pm clear tv.minimal.home
