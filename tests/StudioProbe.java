@@ -77,12 +77,16 @@ public final class StudioProbe extends Instrumentation {
             List<WeakReference<StudioServer>> refs=new ArrayList<>();
             long before=Debug.getPss();
             for(int i=0;i<10;i++)refs.add(cycle(i));
+            WeakReference<Object> control=new WeakReference<>(new Object());
             int live=10;
             for(int i=0;i<12&&live>0;i++){
-                waitForIdleSync();System.gc();Thread.sleep(250);
+                waitForIdleSync();
+                // Android can defer explicit GC until a finalization request.
+                System.gc();System.runFinalization();System.gc();Thread.sleep(300);
                 live=0;
                 for(WeakReference<?> r:refs)if(r.get()!=null)live++;
             }
+            if(control.get()!=null)throw new AssertionError("GC did not clear reference control");
             if(live!=0)throw new AssertionError("reachable sessions: "+live);
             result.putString("studio","PASS cycles=10 retained=0 PSS_KiB="+before+"->"+Debug.getPss());
             finish(Activity.RESULT_OK,result);

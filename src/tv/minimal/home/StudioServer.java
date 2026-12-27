@@ -12,8 +12,8 @@ import java.util.concurrent.*;
 final class StudioServer implements Closeable {
     interface Handler { String run(String path,String body) throws Exception; }
     private final ServerSocket listener;
-    private final Handler handler;
-    private final byte[] page;
+    private volatile Handler handler;
+    private volatile byte[] page;
     private final Set<Socket> clients=Collections.synchronizedSet(new HashSet<>());
     private final ThreadPoolExecutor pool=new ThreadPoolExecutor(0,3,10,TimeUnit.SECONDS,new SynchronousQueue<>());
     private final StudioAuth auth=new StudioAuth();
@@ -51,6 +51,9 @@ final class StudioServer implements Closeable {
         },"Studio LAN").start();
     }
     public void close(){
+        // Release session data even if the network stack retains a closing worker.
+        handler=null;
+        page=null;
         try{listener.close();}catch(IOException ignored){}
         synchronized(clients){for(Socket s:clients)try{s.close();}catch(IOException ignored){}}
         pool.shutdownNow();
@@ -91,7 +94,11 @@ final class StudioServer implements Closeable {
                 }
             }
             if(!host.equals(headers.get("host"))||!active()){error(s,403);return;}
-            if(first[0].equals("GET")&&first[1].equals("/")){send(s,200,"text/html",page);return;}
+            if(first[0].equals("GET")&&first[1].equals("/")){
+                byte[] html=page;
+                if(html!=null)send(s,200,"text/html",html);
+                return;
+            }
             if(!first[0].equals("POST")){error(s,405);return;}
             String length=headers.get("content-length");
             if(length==null){error(s,411);return;}
@@ -114,9 +121,11 @@ final class StudioServer implements Closeable {
                 send(s,200,"application/json",("\""+token+"\"").getBytes(StandardCharsets.US_ASCII));
                 return;
             }
+            Handler api=handler;
+            if(api==null)return;
             String response;
             try{
-                response=handler.run(first[1],new String(data,StandardCharsets.UTF_8));
+                response=api.run(first[1],new String(data,StandardCharsets.UTF_8));
             }catch(ConcurrentModificationException conflict){error(s,409);return;}
             catch(Exception e){error(s,400);return;}
             send(s,200,"application/json",response.getBytes(StandardCharsets.UTF_8));
