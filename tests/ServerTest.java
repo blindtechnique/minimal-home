@@ -25,6 +25,13 @@ public class ServerTest {
         assert a.login("two",a.pin,401000)==null && a.valid(t);
         try(StudioServer server=new StudioServer(InetAddress.getByName("127.0.0.1"),0,new byte[0],(path,body)->"{}")){
             server.start();url="http://"+server.host;
+            for(String type:new String[]{"","text/plain","application/json"}){
+                HttpRequest.Builder req=HttpRequest.newBuilder(URI.create(url+"/login")).header("X-Studio",server.pin);
+                if(!type.isEmpty())req.header("Content-Type",type);
+                if(!type.equals("application/json"))req.header("Origin",url);
+                assert client.send(req.POST(HttpRequest.BodyPublishers.ofString("{}")).build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode()==403;
+            }
             assert send("/state",server.pin,url).statusCode()==401;
             assert send("/login",server.pin,"http://example.org").statusCode()==403;
             String token=send("/login",server.pin,url).body().replace("\"","");

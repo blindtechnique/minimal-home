@@ -106,7 +106,6 @@ public class MainActivity extends Activity {
     static class AppEntry {
         String pkg, label;
         ComponentName component;
-        Drawable banner, icon;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -123,12 +122,8 @@ public class MainActivity extends Activity {
         style();
         JSONObject first=options;
         io.execute(()->{
-            Map<String,Drawable> decoded=new LinkedHashMap<>();
             updater.cleanup();
-            try{cleanOldMedia(first);decodeBanners(first,decoded);}catch(Exception ignored){}
-            if(!decoded.isEmpty())ui.post(()->{if(!isDestroyed()&&options==first){
-                customBanners.putAll(decoded);buildDock();
-            }});
+            cleanOldMedia(first);
         });
         setContentView(root);
         reloadApps();
@@ -163,6 +158,12 @@ public class MainActivity extends Activity {
         RemoteService.cancelLaunch=launchCancel;
         if(wakePendingUntil>android.os.SystemClock.elapsedRealtime())launches.scheduleAuto("wake");
         wakePendingUntil=0;
+        if(artReleased){
+            artReleased=false;
+            buildDock();
+            if(overlay.getVisibility()==View.VISIBLE)focusOverlay();
+            else if(dock.getChildCount()>0)dock.getChildAt(Math.min(savedDockIndex,dock.getChildCount()-1)).requestFocus();
+        }
         if (appsDirty) reloadApps();
         if(appsReady)launches.checkBoot();
         walls.loadCachedWalls();
@@ -178,6 +179,7 @@ public class MainActivity extends Activity {
     protected void onStop() {
         updater.cancel();
         stopStudio();
+        savedDockIndex=Math.max(0,dock.indexOfChild(dock.getFocusedChild()));
         visible = false;
         if(RemoteService.cancelLaunch==launchCancel)RemoteService.cancelLaunch=null;
         wallEpoch++;
@@ -191,15 +193,23 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(walls.wallTick);
         ui.removeCallbacks(walls.refreshTick);
         if (kenBurns != null) kenBurns.pause();
-        ui.postDelayed(releaseWalls,45000L);
+        // Keep a short grace period for transient system dialogs.
+        ui.postDelayed(releaseWalls,10000L);
         wakePendingUntil=0;launches.cancelAuto();if(moveDraft!=null){moveDraft=null;appsDirty=true;}
         super.onStop();
         if(!isFinishing()&&!isChangingConfigurations())floating.show(options);
     }
 
+    final RemoteRecovery remoteRecovery=new RemoteRecovery(this);
+    @Override protected void onPause(){
+        remoteRecovery.pause();
+        super.onPause();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        remoteRecovery.resume();
         hideSystemBars();
         if(overlay.getVisibility()==View.VISIBLE)focusOverlay();
         else if (dock.getChildCount() > 0 && getCurrentFocus() == null) {
@@ -380,17 +390,9 @@ public class MainActivity extends Activity {
         bg.setCornerRadius(dp(12));
         tile.setBackground(bg);
         ImageView img = new ImageView(this);
-        Drawable banner=customBanners.containsKey(e.pkg)?customBanners.get(e.pkg):e.banner;
-        if (banner != null) {
-            img.setImageDrawable(banner);
-            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            tile.addView(img, new FrameLayout.LayoutParams(-1, -1));
-        } else {
-            img.setImageDrawable(e.icon);
-            img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            int s = (int) (h * 0.62f);
-            tile.addView(img, new FrameLayout.LayoutParams(s, s, Gravity.CENTER));
-        }
+        img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        tile.addView(img,new FrameLayout.LayoutParams(-1,-1));
+        art.bind(img,e);
         roundClip(tile, dp(12));
         tile.setLayoutParams(new ViewGroup.LayoutParams(w, h));
         return tile;
@@ -431,9 +433,9 @@ public class MainActivity extends Activity {
             final Map<String,AppEntry> result=loaded;
             ui.post(()->{
                 if(isDestroyed()||id!=appGeneration)return;
-                moveDraft=null;revision++;previews.clear();
+                moveDraft=null;revision++;previews.clear();art.clear();
                 apps.clear();apps.putAll(result);
-                buildDock();
+                if(!artReleased)buildDock();
                 ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
                 if(!appsReady){appsReady=true;if(visible)launches.checkBoot();}
             });
@@ -616,6 +618,11 @@ public class MainActivity extends Activity {
 
     HorizontalScrollView dockScroller;
     int returnIndex, lastCell;
+    void resetGrid(){
+        // GridView holds recycled ImageViews even when its parent is hidden.
+        grid.getOnItemSelectedListener().onNothingSelected(grid);
+        grid.setAdapter(grid.getAdapter());
+    }
     void focusOverlay(){
         if(overlay.getVisibility()!=View.VISIBLE)return;
         if(grid.getCount()>0){
@@ -644,6 +651,7 @@ public class MainActivity extends Activity {
         lastCell=Math.max(0,grid.getSelectedItemPosition());
         overlay.animate().cancel();
         overlay.setVisibility(View.GONE);
+        resetGrid();
         dockScroller.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         dockScroller.setVisibility(View.VISIBLE);
         focusLabel.setVisibility(options.optBoolean("caption",true)?View.VISIBLE:View.INVISIBLE);
@@ -744,17 +752,27 @@ public class MainActivity extends Activity {
         return pool;
     }
 
-    final Runnable releaseWalls=()->{
+    final Runnable releaseWalls=this::releaseHiddenArt;
+    void releaseHiddenArt(){
         if(visible)return;
         if(kenBurns!=null){kenBurns.cancel();kenBurns.removeAllUpdateListeners();kenBurns=null;}
         wallA.setImageDrawable(null);
         wallB.setImageDrawable(null);
         glassSample=null;
         dock.setBackground(null);
-    };
+        if(!artReleased){
+            if(overlay.getVisibility()==View.VISIBLE)savedDockIndex=returnIndex;
+            if(overlay.getVisibility()==View.VISIBLE)lastCell=Math.max(0,grid.getSelectedItemPosition());
+            dock.removeAllViews();
+            resetGrid();
+            art.clear();
+            artReleased=true;
+        }
+    }
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
         previews.clear();
+        if(visible)art.trim();
         if(!visible && level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) releaseWalls.run();
     }
 
@@ -766,7 +784,9 @@ public class MainActivity extends Activity {
     TextClock mainClock;
     View shadeLeft, shadeBottom;
     Bitmap glassSample;
-    final Map<String,Drawable> customBanners = new LinkedHashMap<>();
+    final TileArt art=new TileArt(this);
+    boolean artReleased;
+    int savedDockIndex;
     final StudioController previews=new StudioController(this);
     final ExecutorService downloads = worker();
 
@@ -928,16 +948,6 @@ public class MainActivity extends Activity {
                 &&System.currentTimeMillis()-file.lastModified()>86400000L)file.delete();
         }
     }
-    void decodeBanners(JSONObject cfg,Map<String,Drawable> result) throws Exception{
-        JSONObject icons=cfg.getJSONObject("icons");
-        java.util.Iterator<String> it=icons.keys();
-        while(it.hasNext()){
-            String id=it.next();
-            Bitmap b=BitmapFactory.decodeFile(media(icons.getString(id)).getPath());
-            if(b!=null)result.put(id,new android.graphics.drawable.BitmapDrawable(getResources(),b));
-        }
-    }
-
     JSONObject snapshot()throws Exception{
         JSONObject list=new JSONObject();
         for(AppEntry e:apps.values())list.put(e.pkg,new JSONObject().put("name",e.label).put("img",""));
@@ -1006,7 +1016,7 @@ public class MainActivity extends Activity {
         roundClip(dock,dp(22));
     }
 
-    void applyStudio(JSONObject next,Map<String,Drawable> icons)throws Exception{
+    void applyStudio(JSONObject next)throws Exception{
         JSONObject old=options;
         boolean location=false;
         for(String k:new String[]{"city","lat","lon","source"})location|=!old.get(k).equals(next.get(k));
@@ -1020,7 +1030,7 @@ public class MainActivity extends Activity {
         change.apply();
         moveDraft=null;options=next;
         revision++;
-        customBanners.clear();customBanners.putAll(icons);
+        if(!old.optString("icons").equals(next.optString("icons")))art.clear();
         style();
         buildDock();
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
@@ -1150,7 +1160,7 @@ public class MainActivity extends Activity {
     }
     void localOptions(JSONObject next)throws Exception{
         next.put("dock",new JSONArray(dockPackages()));
-        applyStudio(next,new LinkedHashMap<>(customBanners));
+        applyStudio(next);
     }
     final Updater updater = new Updater(this);
     void homeMenu(){

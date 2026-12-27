@@ -20,7 +20,13 @@ sleep 2
 start
 tv shell am force-stop tv.minimal.home
 start
-tv install -r StudioProbe.apk
+for variant in baseline candidate; do
+  tv install -r "$variant.apk"
+  tv shell pm clear tv.minimal.home
+  tv shell am instrument -w -e variant "$variant" tv.minimal.home/.MemoryProbe | tee "/tmp/$variant"
+  grep -q 'ram=PASS' "/tmp/$variant"
+done
+tv shell pm clear tv.minimal.home
 tv shell am instrument -w tv.minimal.home/.StudioProbe | tee /tmp/studio-probe
 grep -q 'studio=PASS cycles=10 retained=0' /tmp/studio-probe
 if tv logcat -b crash -d | grep 'Process: tv.minimal.home'; then exit 1; fi

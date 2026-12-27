@@ -23,21 +23,19 @@ final class StudioController {
         if(route.equals("/preview"))return preview(session,new JSONObject(body)).toString();
         JSONObject input=new JSONObject(body);
         JSONObject clean=null;
-        Map<String,Drawable> banners=new LinkedHashMap<>();
         if(route.equals("/apply")){
             Set<String> installed=home.onUi(()->new HashSet<>(home.apps.keySet()));
             JSONObject config=input.getJSONObject("config");
             StudioOptions.require(config.toString().replace("\\/","/").getBytes("UTF-8").length<=2400000);
             clean=StudioOptions.clean(config,installed,MainActivity::checkImage);
             home.storeMedia(clean);
-            home.decodeBanners(clean,banners);
         }
         final JSONObject cfg=clean;
         JSONObject snapshot=home.onUi(()->{
             if(home.studio!=session||!home.studio.active()||!home.visible||home.isDestroyed())throw new IllegalStateException();
             if(cfg!=null){
                 if(input.getInt("revision")!=home.revision)throw new java.util.ConcurrentModificationException();
-                home.applyStudio(cfg,banners);
+                home.applyStudio(cfg);
             }
             if(home.pairing!=null){home.pairing.dismiss();home.pairing=null;}
             return home.snapshot();
@@ -60,11 +58,7 @@ final class StudioController {
             if(e==null)throw new IllegalArgumentException();
             String cached=cache.get(id);
             if(cached!=null)return cached;
-            Drawable icon=e.banner!=null?e.banner:e.icon;
-            if(icon==null||icon.getConstantState()==null)return null;
-            Drawable copy=icon.getConstantState().newDrawable(home.getResources()).mutate();
-            if(e.banner!=null)copy.setBounds(0,0,160,90);else copy.setBounds(46,11,114,79);
-            return copy;
+            return e;
         });
         String value="";
         if(source instanceof String)value=(String)source;
@@ -72,9 +66,10 @@ final class StudioController {
             Bitmap bmp;
             if(source instanceof Bitmap)bmp=Bitmap.createScaledBitmap((Bitmap)source,768,432,true);
             else{
-                bmp=Bitmap.createBitmap(160,90,Bitmap.Config.ARGB_8888);
-                Canvas canvas=new Canvas(bmp);canvas.drawColor(0xff223533);
-                ((Drawable)source).draw(canvas);
+                bmp=home.art.render((AppEntry)source,160,90);
+                if(bmp==null)return new JSONObject().put("img","");
+                Canvas canvas=new Canvas(bmp);
+                canvas.drawColor(0xff223533,PorterDuff.Mode.DST_OVER);
             }
             try{
                 ByteArrayOutputStream bytes=new ByteArrayOutputStream();

@@ -76,9 +76,12 @@ final class StudioServer implements Closeable {
         throw new IOException("line");
     }
     static void send(Socket s,int code,String type,byte[] data)throws IOException{
+        send(s,code,type,data,null);
+    }
+    static void send(Socket s,int code,String type,byte[] data,String allow)throws IOException{
         OutputStream out=s.getOutputStream();
         String h="HTTP/1.1 "+code+(code==200?" OK":" Error")+"\r\nConnection: close\r\nCache-Control: no-store\r\n"+
-            (code==405?"Allow: POST\r\n":"")+
+            (allow!=null?"Allow: "+allow+"\r\n":"")+
             "X-Frame-Options: DENY\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"+
             "Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n"+
             "Content-Type: "+type+"; charset=utf-8\r\nContent-Length: "+data.length+"\r\n\r\n";
@@ -101,12 +104,19 @@ final class StudioServer implements Closeable {
                 }
             }
             if(!host.equals(headers.get("host"))||!active()){error(s,403);return;}
-            if(first[0].equals("GET")&&first[1].equals("/")){
+            boolean root=first[1].equals("/");
+            if(!root&&!Arrays.asList("/login","/state","/apply","/preview","/diagnostics").contains(first[1])){
+                error(s,404);return;
+            }
+            String allowed=root?"GET":"POST";
+            if(!first[0].equals(allowed)){
+                send(s,405,"application/json",new byte[0],allowed);return;
+            }
+            if(root){
                 byte[] html=page;
                 if(html!=null)send(s,200,"text/html",html);
                 return;
             }
-            if(!first[0].equals("POST")){error(s,405);return;}
             String length=headers.get("content-length");
             if(length==null){error(s,411);return;}
             if(!length.matches("[0-9]+")||headers.containsKey("transfer-encoding")){error(s,400);return;}
@@ -116,7 +126,6 @@ final class StudioServer implements Closeable {
             if(n>4096&&!auth.valid(headers.get("x-studio"))){error(s,401);return;}
             byte[] data=new byte[n];new DataInputStream(in).readFully(data);
             if(!("http://"+host).equals(headers.get("origin"))||!"application/json".equals(headers.get("content-type"))){error(s,403);return;}
-            if(!Arrays.asList("/login","/state","/apply","/preview","/diagnostics").contains(first[1])){error(s,404);return;}
             String credential=headers.get("x-studio");
             boolean login=first[1].equals("/login");
             if(!login&&!auth.valid(credential)){error(s,401);return;}

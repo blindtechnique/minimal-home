@@ -25,9 +25,6 @@ final class AppRepository {
             e.pkg = ai.packageName;
             e.component = new ComponentName(ai.packageName, ai.name);
             e.label = String.valueOf(ri.loadLabel(pm));
-            e.banner = ai.loadBanner(pm);
-            if (e.banner == null) e.banner = ai.applicationInfo.loadBanner(pm);
-            if(e.banner==null)e.icon = ri.loadIcon(pm);
             apps.put(e.pkg, e);
             } catch(RuntimeException removed) { /* Package changed during enumeration. */ }
         }

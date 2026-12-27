@@ -10,6 +10,11 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: 8b4525ab44af9b56e328e339f3d865fb43b43038
+          path: reference
+          persist-credentials: false
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
@@ -35,20 +40,27 @@ jobs:
           keytool -genkeypair -alias ci -keystore $env:MH_KEYSTORE -storepass:env MH_PASSWORD -keyalg RSA -keysize 2048 -validity 3 -dname "CN=CI"
           ./build.ps1
           if((Get-Item MinimalHome.apk).Length -gt 250KB){throw 'APK size'}
-          $probe=Join-Path $env:RUNNER_TEMP 'studio-probe'
-          New-Item -ItemType Directory $probe | Out-Null
-          Copy-Item src,assets,res,build.ps1 -Destination $probe -Recurse
-          Copy-Item tests/StudioProbe.java "$probe/src/tv/minimal/home/"
-          $instrument='<instrumentation android:name="tv.minimal.home.StudioProbe" android:targetPackage="tv.minimal.home" />'
-          (Get-Content AndroidManifest.xml -Raw).Replace('</manifest>',"$instrument</manifest>") | Set-Content "$probe/AndroidManifest.xml"
-          & "$probe/build.ps1"
-          Copy-Item "$probe/MinimalHome.apk" StudioProbe.apk
+          foreach($variant in 'baseline','candidate'){
+            $probe=Join-Path $env:RUNNER_TEMP $variant
+            New-Item -ItemType Directory $probe | Out-Null
+            $source=if($variant -eq 'baseline'){'reference'}else{'.'}
+            foreach($part in 'src','assets','res','build.ps1'){
+              Copy-Item "$source/$part" -Destination $probe -Recurse
+            }
+            Copy-Item tests/MemoryProbe.java,tests/StudioProbe.java "$probe/src/tv/minimal/home/"
+            $instrument='<instrumentation android:name="tv.minimal.home.StudioProbe" android:targetPackage="tv.minimal.home" /><instrumentation android:name="tv.minimal.home.MemoryProbe" android:targetPackage="tv.minimal.home" />'
+            $cover='<activity android:name="tv.minimal.home.MemoryProbe$Cover" android:screenOrientation="landscape" android:exported="false" />'
+            (Get-Content "$source/AndroidManifest.xml" -Raw).Replace('</application>',"$cover</application>").Replace('</manifest>',"$instrument</manifest>") | Set-Content "$probe/AndroidManifest.xml"
+            & "$probe/build.ps1"
+            Copy-Item "$probe/MinimalHome.apk" "$variant.apk"
+          }
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: emulator-test-only
           path: |
             MinimalHome.apk
-            StudioProbe.apk
+            baseline.apk
+            candidate.apk
           retention-days: 1
   lifecycle:
     needs: build

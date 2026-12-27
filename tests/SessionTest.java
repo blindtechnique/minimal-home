@@ -53,6 +53,9 @@ public final class SessionTest {
             for(String method:new String[]{"GET","PUT","DELETE","PATCH","HEAD","OPTIONS"})
                 for(String path:new String[]{"/login","/state","/apply","/preview","/diagnostics"})
                     assert status(exchange(s,method,path,path.equals("/login")?s.pin:old,"Content-Length: 0\r\n",""))==405;
+            assert exchange(s,"POST","/",old,"Content-Length: 0\r\n","").contains("Allow: GET\r\n");
+            assert exchange(s,"GET","/apply",old,"","").contains("Allow: POST\r\n");
+            assert status(exchange(s,"GET","/missing",old,"",""))==404;
             String[] invalid={"","Content-Length: 2500001\r\n","Content-Length: -1\r\n",
                 "Content-Length: 0\r\ncontent-length: 0\r\n","Content-Length: 0\r\nOrigin: http://"+s.host+"\r\n",
                 "Content-Length: 0\r\nTransfer-Encoding: chunked\r\n","Content-Length: 999999999999\r\n"};

@@ -12,6 +12,7 @@ final class Diagnostics {
             if(home.studio!=session)throw new IllegalStateException();
             return home.snapshot().getJSONObject("diag")
                 .put("Часы",home.floating.shown()?"Видны":home.options.optBoolean("floatOn")?"На главном экране скрыты":"Отключены")
+                .put("Кеш плиток",home.art.bytes()/1024+" КиБ")
                 .put("Действие пульта",RemoteService.lastResult)
                 .put("Часовой пояс прогноза",home.weather.zone().getId());
         });

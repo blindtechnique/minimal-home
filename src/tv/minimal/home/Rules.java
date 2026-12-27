@@ -12,6 +12,9 @@ final class Rules {
         String id="last".equals(action)?recent:action;
         return installed.contains(id)?id:"";
     }
+    static boolean checkRemoteAfterUpdate(long installed,long updated,long checked,boolean assigned){
+        return assigned && updated>installed && updated>checked;
+    }
     static boolean newBoot(int now,int last){return now>=0&&last>=0&&now!=last;}
     static boolean active(String period,int hour){
         boolean day=hour>=7&&hour<20;

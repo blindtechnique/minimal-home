@@ -23,6 +23,10 @@ public class RulesTest{
         assert !TclRemote.match(k,239,bt);
     }
     assert !Rules.newBoot(99,99)&&Rules.newBoot(100,99)&&!Rules.newBoot(99,-1);
+    assert Rules.checkRemoteAfterUpdate(10,20,0,true);
+    assert !Rules.checkRemoteAfterUpdate(10,10,0,true);
+    assert !Rules.checkRemoteAfterUpdate(10,20,20,true);
+    assert !Rules.checkRemoteAfterUpdate(10,20,0,false);
     assert Rules.history("a,b,c","b").equals("b,a,c");
     assert Rules.active("day",7)&&Rules.active("night",20)&&!Rules.active("night",19);
     assert Rules.next(3,Arrays.asList(1,3))==1&&Rules.next(3,Collections.emptyList())==-1;
