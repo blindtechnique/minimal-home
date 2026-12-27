@@ -20,4 +20,7 @@ sleep 2
 start
 tv shell am force-stop tv.minimal.home
 start
+tv install -r StudioProbe.apk
+tv shell am instrument -w tv.minimal.home/.StudioProbe | tee /tmp/studio-probe
+grep -q 'studio=PASS cycles=10 retained=0' /tmp/studio-probe
 if tv logcat -b crash -d | grep 'Process: tv.minimal.home'; then exit 1; fi

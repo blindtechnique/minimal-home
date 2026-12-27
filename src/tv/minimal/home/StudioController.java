@@ -14,6 +14,7 @@ final class StudioController {
     private final android.util.LruCache<String,String> cache=new android.util.LruCache<String,String>(512*1024){
         protected int sizeOf(String key,String value){return 2*value.length()+32;}
     };
+    int cachedBytes(){return cache.size();}
     void clear(){cache.evictAll();}
 
     String handle(StudioServer session,String route,String body)throws Exception{

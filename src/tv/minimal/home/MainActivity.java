@@ -953,7 +953,7 @@ public class MainActivity extends Activity {
         }
         config.put("dock",new JSONArray(dockPackages()));
         long time=prefs.getLong("weatherTime",0);
-        JSONObject diag=new JSONObject().put("Версия","2.5.0 Studio").put("Android",android.os.Build.VERSION.RELEASE)
+        JSONObject diag=new JSONObject().put("Версия","2.5.1 Studio").put("Android",android.os.Build.VERSION.RELEASE)
 
            .put("Служба кнопок",RemoteService.connected?"Подключена":"Отключена").put("Последняя кнопка",RemoteService.lastButton).put("Разрешение часов",android.provider.Settings.canDrawOverlays(this)?"Есть":"Нет").put("Фото Bing",walls.wallFiles.size()).put("Приложения",apps.size())
            .put("Погода",time==0?"Нет данных":new java.text.SimpleDateFormat("dd.MM HH:mm",Locale.ROOT).format(new java.util.Date(time)));
